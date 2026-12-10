@@ -42,7 +42,7 @@ header .icon-btn{
   border-radius:10px; font-size:16px; cursor:pointer; transition:.15s;
 }
 header .icon-btn:active{background:rgba(255,255,255,.3); transform:scale(.95)}
-main{padding:12px; max-width:720px; margin:0 auto}
+main{padding:12px; max-width:100%; margin:0 auto}
 
 .card{
   background:var(--card); border-radius:16px; padding:16px; margin-bottom:12px;
@@ -79,7 +79,7 @@ button.btn:active{transform:scale(.98)}
 .btn-info{background:var(--info); color:#fff}
 .btn-warn{background:var(--warn); color:#fff}
 .btn-sm{padding:8px 12px; font-size:12px; width:auto; margin:0; border-radius:9px}
-.btn-xs{padding:6px 10px; font-size:11px; width:auto; margin:0; border-radius:8px}
+.btn-xs{padding:5px 8px; font-size:11px; width:auto; margin:0; border-radius:6px}
 
 .chips{display:flex; gap:6px; overflow-x:auto; padding:4px 0 8px; margin:0 -4px}
 .chip{
@@ -132,7 +132,7 @@ nav.bottom button span.ic{font-size:18px}
 }
 .modal-back.show{display:flex; animation:fadeIn .2s}
 .modal{
-  background:var(--card); border-radius:20px 20px 0 0; width:100%; max-width:600px;
+  background:var(--card); border-radius:20px 20px 0 0; width:100%; max-width:700px;
   max-height:92vh; overflow-y:auto; padding:16px 16px calc(20px + env(safe-area-inset-bottom));
   animation:slideUp .3s cubic-bezier(.2,.9,.3,1.1);
 }
@@ -176,6 +176,7 @@ nav.bottom button span.ic{font-size:18px}
 .att-class-card:active{background:var(--bg); transform:scale(.99)}
 .att-class-card .title{font-weight:700; font-size:14px; color:var(--primary)}
 .att-class-card .meta{font-size:12px; color:var(--muted); margin-top:6px; line-height:1.7}
+
 .att-calendar{display:grid; grid-template-columns:repeat(7, 1fr); gap:4px; margin-top:10px}
 .att-cal-head{text-align:center; font-size:11px; font-weight:700; color:var(--muted); padding:6px 0}
 .att-cal-day{
@@ -186,7 +187,6 @@ nav.bottom button span.ic{font-size:18px}
   background:var(--card); border:1.5px solid var(--border); color:var(--text);
   cursor:pointer; font-weight:600;
 }
-.att-cal-day.active:active{background:var(--primary-light); transform:scale(.94)}
 .att-cal-day.today{background:var(--primary); color:#fff; border:1.5px solid var(--primary)}
 .att-cal-day.has-record::after{
   content:''; position:absolute; bottom:4px; left:50%; transform:translateX(-50%);
@@ -196,25 +196,86 @@ nav.bottom button span.ic{font-size:18px}
 .att-cal-day.has-late::after{background:var(--warn)}
 .att-cal-day.has-absent::after{background:var(--danger)}
 
-.att-list{max-height:60vh; overflow-y:auto; margin-top:8px; border:1px solid var(--border); border-radius:12px;}
-.att-row{
-  display:flex; align-items:center; justify-content:space-between; padding:12px 14px;
-  border-bottom:1px solid var(--border); font-size:13px; gap:8px; flex-wrap:wrap;
+/* ===== جدول ماهیانه ===== */
+.matrix-wrap{
+  overflow:auto; border:1px solid var(--border); border-radius:12px;
+  background:var(--card); max-height:70vh; position:relative;
 }
-.att-row:last-child{border-bottom:0}
-.att-row .info{flex:1; min-width:140px}
-.att-row .name{font-weight:600}
-.att-row .sub{font-size:11px; color:var(--muted); margin-top:2px}
-.att-row .btns{display:flex; gap:5px; flex-shrink:0; flex-wrap:wrap}
-.att-btn{
-  padding:8px 10px; border-radius:9px; border:1.5px solid var(--border);
-  background:var(--card); font-family:inherit; font-size:13px; cursor:pointer; transition:.15s;
-  min-width:40px;
+.matrix-table{
+  border-collapse:separate; border-spacing:0; font-size:11px;
+  min-width:100%;
 }
-.att-btn.present{background:var(--success); color:#fff; border-color:var(--success)}
-.att-btn.late{background:var(--warn); color:#fff; border-color:var(--warn)}
-.att-btn.absent{background:var(--danger); color:#fff; border-color:var(--danger)}
-.att-summary{font-size:12px; color:var(--muted); padding:8px 0; display:flex; gap:12px; flex-wrap:wrap}
+.matrix-table th, .matrix-table td{
+  border-left:1px solid var(--border); border-bottom:1px solid var(--border);
+  padding:4px 6px; text-align:center; white-space:nowrap;
+}
+.matrix-table thead th{
+  background:var(--primary); color:#fff; font-weight:600; position:sticky; top:0; z-index:2;
+  font-size:11px; padding:6px 4px;
+}
+.matrix-table thead th.day-head{
+  min-width:36px; font-size:10px;
+}
+.matrix-table thead th.day-head .dow{opacity:.7; font-size:9px; display:block}
+.matrix-table thead th.name-head{
+  position:sticky; right:0; z-index:3; background:var(--primary-d);
+  min-width:130px; text-align:right; padding-right:10px;
+}
+.matrix-table tbody td.name-cell{
+  position:sticky; right:0; z-index:1; background:var(--card);
+  text-align:right; font-weight:600; font-size:11px; padding:6px 8px;
+  border-left:2px solid var(--border); min-width:130px;
+}
+.matrix-table tbody tr:nth-child(even) td.name-cell{background:#f9fafb}
+[data-theme="dark"] .matrix-table tbody tr:nth-child(even) td.name-cell{background:#1a2537}
+.matrix-cell{
+  width:36px; height:36px; cursor:pointer; user-select:none;
+  font-size:14px; transition:.12s; padding:0 !important;
+}
+.matrix-cell:hover{background:var(--primary-light)}
+.matrix-cell.present{background:var(--success-light)}
+.matrix-cell.late{background:var(--warn-light)}
+.matrix-cell.absent{background:var(--danger-light)}
+.matrix-cell .mark{font-size:15px; line-height:1}
+.matrix-cell.present .mark{color:var(--success)}
+.matrix-cell.late .mark{color:var(--warn)}
+.matrix-cell.absent .mark{color:var(--danger)}
+.matrix-cell.empty-mark .mark{color:var(--muted); opacity:.3; font-size:10px}
+
+.matrix-table tfoot td{
+  background:var(--bg); font-weight:700; font-size:10px; padding:6px 4px;
+  position:sticky; bottom:0; z-index:2;
+}
+.matrix-table tfoot td.name-cell{
+  position:sticky; right:0; z-index:3; background:var(--primary-light);
+  text-align:right; padding-right:10px;
+}
+.matrix-table .col-sum{
+  font-size:9px; line-height:1.2;
+}
+.matrix-table .col-sum .p{color:var(--success)}
+.matrix-table .col-sum .l{color:var(--warn)}
+.matrix-table .col-sum .a{color:var(--danger)}
+
+.matrix-actions{
+  display:flex; gap:6px; margin-top:10px; flex-wrap:wrap;
+}
+.matrix-actions .btn{margin:0; flex:1; min-width:110px}
+
+/* سابقه عضو */
+.history-grid{
+  display:grid; grid-template-columns:repeat(auto-fill, minmax(140px, 1fr));
+  gap:8px; margin-top:8px;
+}
+.history-card{
+  background:var(--bg); border:1px solid var(--border); border-radius:10px;
+  padding:10px; font-size:11px;
+}
+.history-card .m{font-weight:700; color:var(--primary); margin-bottom:6px; font-size:12px}
+.history-card .row-s{display:flex; justify-content:space-between; padding:2px 0}
+.history-card .p{color:var(--success)}
+.history-card .l{color:var(--warn)}
+.history-card .a{color:var(--danger)}
 
 .stat-grid{display:grid; grid-template-columns:1fr 1fr; gap:10px}
 .stat-box{
@@ -293,7 +354,6 @@ nav.bottom button span.ic{font-size:18px}
 .att-stat-cell.a .n{color:var(--danger)}
 .att-stat-cell.t .n{color:var(--primary)}
 
-/* backup banner */
 .backup-banner{
   background:linear-gradient(135deg,#f59e0b,#d97706); color:#fff;
   border-radius:12px; padding:12px 14px; margin-bottom:12px;
@@ -306,6 +366,13 @@ nav.bottom button span.ic{font-size:18px}
   background:rgba(255,255,255,.25); border:0; color:#fff; padding:6px 12px;
   border-radius:8px; font-size:12px; font-weight:600; cursor:pointer; font-family:inherit;
 }
+
+.legend{
+  display:flex; gap:10px; flex-wrap:wrap; font-size:11px; color:var(--muted);
+  margin-top:8px;
+}
+.legend span{display:inline-flex; align-items:center; gap:4px}
+.legend .dot{width:12px; height:12px; border-radius:3px; display:inline-block}
 </style>
 </head>
 <body>
@@ -346,7 +413,6 @@ nav.bottom button span.ic{font-size:18px}
     <label>شماره تماس</label><input id="mPhone" placeholder="09..." inputmode="numeric">
     <label>کلاس‌های عضو</label>
     <div class="class-select-list" id="mClassList"></div>
-    <div class="hint">اگر کلاس موردنظر وجود ندارد، ابتدا از تب «کلاس‌ها» یا «مربیان» یک کلاس اضافه کنید.</div>
     <div class="divider"></div>
     <div style="background:var(--bg); padding:10px 12px; border-radius:10px">
       <div style="display:flex; justify-content:space-between; font-size:13px">
@@ -374,7 +440,6 @@ nav.bottom button span.ic{font-size:18px}
       <div><label>درصد سهم (%)</label><input id="cRate" type="number" value="40" inputmode="numeric"></div>
       <div><label>حقوق ثابت</label><input id="cFixed" type="number" value="0" inputmode="numeric" class="money-input"></div>
     </div>
-    <div class="hint">💡 حقوق ماهانه = مجموع (تعداد اعضای هر کلاس × شهریه کلاس × درصد) + حقوق ثابت</div>
     <button class="btn btn-primary" onclick="saveCoach()">💾 ذخیره</button>
     <button class="btn btn-outline" onclick="closeModal('modalCoach')">انصراف</button>
   </div>
@@ -387,8 +452,7 @@ nav.bottom button span.ic{font-size:18px}
     <h3 id="classModalTitle">➕ کلاس جدید</h3>
     <input type="hidden" id="classId">
     <label>مربی *</label><select id="clCoach"></select>
-    <label>رشته ورزشی</label>
-    <select id="clSport"></select>
+    <label>رشته ورزشی</label><select id="clSport"></select>
     <label>روزهای هفته</label>
     <select id="clDays">
       <option value="زوج">زوج — شنبه، دوشنبه، چهارشنبه</option>
@@ -402,7 +466,7 @@ nav.bottom button span.ic{font-size:18px}
       <div><label>شروع</label><input type="time" id="clStart" value="17:00"></div>
       <div><label>پایان</label><input type="time" id="clEnd" value="18:30"></div>
     </div>
-    <label>شهریه ماهانه این کلاس (تومان)</label>
+    <label>شهریه ماهانه (تومان)</label>
     <input id="clFee" type="number" placeholder="500000" inputmode="numeric" class="money-input">
     <button class="btn btn-primary" onclick="saveClass()">💾 ذخیره</button>
     <button class="btn btn-outline" onclick="closeModal('modalClass')">انصراف</button>
@@ -417,31 +481,26 @@ nav.bottom button span.ic{font-size:18px}
     <label>Bot Token</label><input id="setToken" placeholder="123456:ABC-DEF...">
     <label>Chat ID مدیر</label><input id="setChat" placeholder="123456789">
     <label>نام باشگاه</label><input id="setClub" placeholder="باشگاه ورزشی">
-    <div class="hint">برای ساخت ربات به @BotFather در تلگرام پیام دهید.</div>
     <button class="btn btn-primary" onclick="saveSettings()">💾 ذخیره تنظیمات</button>
-
     <div class="divider"></div>
     <h3 style="font-size:15px">🏅 مدیریت رشته‌های ورزشی</h3>
     <div id="sportsList"></div>
     <label>افزودن رشته جدید</label>
     <div class="row">
       <div style="flex:3"><input id="newSportInput" placeholder="مثلاً: پیلاتس"></div>
-      <div style="flex:1"><button class="btn btn-primary" style="margin-top:0" onclick="addSport()">➕ افزودن</button></div>
+      <div style="flex:1"><button class="btn btn-primary" style="margin-top:0" onclick="addSport()">➕</button></div>
     </div>
-
     <div class="divider"></div>
-    <h3 style="font-size:15px">🔄 همگام‌سازی بین دستگاه‌ها</h3>
+    <h3 style="font-size:15px">🔄 همگام‌سازی</h3>
     <div id="backupStatus" style="font-size:12px; color:var(--muted); margin-bottom:8px"></div>
-    <button class="btn btn-success" onclick="exportBackup()">📥 دانلود پشتیبان (JSON)</button>
-    <button class="btn btn-telegram" onclick="sendBackupToTelegram()">📤 ارسال پشتیبان به تلگرام</button>
+    <button class="btn btn-success" onclick="exportBackup()">📥 دانلود پشتیبان</button>
+    <button class="btn btn-telegram" onclick="sendBackupToTelegram()">📤 ارسال به تلگرام</button>
     <button class="btn btn-outline" onclick="copyBackupToClipboard()">📋 کپی به کلیپ‌بورد</button>
     <button class="btn btn-outline" onclick="pasteBackupFromClipboard()">📥 دریافت از کلیپ‌بورد</button>
     <button class="btn btn-outline" onclick="document.getElementById('backupInput').click()">📂 بازیابی از فایل</button>
     <input type="file" id="backupInput" accept=".json" style="display:none" onchange="importBackup(event)">
-    <div class="hint" style="margin-top:8px">💡 برای انتقال داده‌ها بین کامپیوتر و گوشی: یکی از روش‌های بالا را روی کامپیوتر اجرا کنید، سپس روی گوشی «بازیابی» را بزنید.</div>
-
     <div class="divider"></div>
-    <button class="btn btn-danger" onclick="resetAll()">🗑 بازنشانی کامل داده‌ها</button>
+    <button class="btn btn-danger" onclick="resetAll()">🗑 بازنشانی کامل</button>
     <button class="btn btn-outline" onclick="closeModal('modalSettings')">بستن</button>
   </div>
 </div>
@@ -455,19 +514,19 @@ nav.bottom button span.ic{font-size:18px}
     <p id="payMemberName" style="font-weight:700; margin:8px 0; font-size:15px"></p>
     <div id="payMemberClasses" style="font-size:12px; color:var(--muted); line-height:1.7; margin-bottom:8px"></div>
     <label>ماه (شمسی)</label><select id="payMonth"></select>
-    <label>شهریه کل (تومان)</label>
+    <label>شهریه کل</label>
     <input id="payBaseAmount" type="text" readonly style="background:var(--bg); cursor:not-allowed">
-    <label>تخفیف (تومان)</label>
+    <label>تخفیف</label>
     <input id="payDiscount" type="number" value="0" inputmode="numeric" class="money-input" oninput="calcPayTotal()">
-    <label>مبلغ قابل پرداخت (تومان)</label>
+    <label>مبلغ پرداختی</label>
     <input id="payAmount" type="number" inputmode="numeric" class="money-input">
     <div style="background:var(--primary-light); padding:10px 12px; border-radius:10px; margin-top:10px">
       <div style="display:flex; justify-content:space-between; font-size:13px">
-        <span>تاریخ پرداخت (شمسی):</span>
+        <span>تاریخ پرداخت:</span>
         <b id="payDateDisplay" style="color:var(--primary)">—</b>
       </div>
     </div>
-    <button class="btn btn-primary" onclick="savePayment()">✅ ثبت پرداخت</button>
+    <button class="btn btn-primary" onclick="savePayment()">✅ ثبت</button>
     <button class="btn btn-outline" onclick="closeModal('modalPay')">انصراف</button>
   </div>
 </div>
@@ -477,7 +536,7 @@ nav.bottom button span.ic{font-size:18px}
 
 <script>
 /* =========================================================
-   Storage & State
+   Storage
    ========================================================= */
 const LS = {
   members:'club_members_v3', coaches:'club_coaches_v3', classes:'club_classes_v3',
@@ -507,10 +566,8 @@ let memberFilter = { q:'', coach:'', paid:'' };
 applyTheme();
 save(LS.sports, sports);
 
-/* =========================================================
-   Migration از v2 به v3
-   ========================================================= */
-(function migrateAttendance(){
+/* Migrate attendance v2 → v3 */
+(function(){
   let changed = false;
   Object.keys(attendance).forEach(k=>{
     const dayRec = attendance[k];
@@ -530,6 +587,7 @@ save(LS.sports, sports);
    ========================================================= */
 const PM=['فروردین','اردیبهشت','خرداد','تیر','مرداد','شهریور','مهر','آبان','آذر','دی','بهمن','اسفند'];
 const PW=['شنبه','یکشنبه','دوشنبه','سه‌شنبه','چهارشنبه','پنجشنبه','جمعه'];
+const PW_SHORT=['ش','ی','د','س','چ','پ','ج'];
 function g2j(gy,gm,gd){
   const gdm=[0,31,59,90,120,151,181,212,243,273,304,334];
   let jy=(gy<=1600)?0:979; gy-=(gy<=1600)?621:1600;
@@ -559,12 +617,8 @@ function jStr(j){ return `${j.jy}/${String(j.jm).padStart(2,'0')}/${String(j.jd)
 function currentMK(){ const j=todayJ(); return `${j.jy}-${String(j.jm).padStart(2,'0')}`; }
 function mkLabel(k){ if(!k) return ''; const [y,m]=k.split('-'); return `${PM[+m-1]} ${y}`; }
 
-/* =========================================================
-   ✅ تقویم از ۱۴۰۴ به بعد (بدون محدودیت)
-   ========================================================= */
 function monthOptions(sel){
   const now = todayJ();
-  // بازه: از ۱۴۰۴ تا ۲ سال بعد از سال جاری (یا بیشتر اگر sel خارج باشد)
   const startYear = 1404;
   let endYear = Math.max(now.jy + 2, 1410);
   if(sel){
@@ -580,7 +634,6 @@ function monthOptions(sel){
   }
   return o.join('');
 }
-
 function daysInMonth(jy,jm){
   if(jm<=6) return 31; if(jm<=11) return 30;
   return ((jy-979)%33)%4===0 ? 30 : 29;
@@ -602,8 +655,8 @@ function classDaysMatch(days, wd){
 }
 function daysLabel(d){
   return {
-    'زوج':'زوج — شنبه، دوشنبه، چهارشنبه',
-    'فرد':'فرد — یکشنبه، سه‌شنبه، پنجشنبه',
+    'زوج':'زوج — ش،د،چ',
+    'فرد':'فرد — ی،س،پ',
     'شنبه-چهارشنبه':'شنبه تا چهارشنبه',
     'شنبه-پنجشنبه':'شنبه تا پنجشنبه',
     'هرروزه':'هر روزه',
@@ -612,7 +665,7 @@ function daysLabel(d){
 }
 
 /* =========================================================
-   Domain helpers
+   Helpers
    ========================================================= */
 function getCoach(id){ return coaches.find(c=>c.id===id) }
 function getClass(id){ return classes.find(c=>c.id===id) }
@@ -629,17 +682,8 @@ function coachMonthlySalary(coach){
   });
   return Math.round(total + Number(coach.fixed||0));
 }
-function classMonthAttendanceCount(classId, mk){
-  let n=0;
-  Object.keys(attendance).forEach(k=>{
-    if(k.startsWith(classId+'|')){
-      const dp=k.split('|')[1];
-      if(dp.startsWith(mk) && attendance[k] && Object.keys(attendance[k]).length>0) n++;
-    }
-  });
-  return n;
-}
 
+/* Status */
 function getAttRec(attKey, memberId){
   const dayRec = attendance[attKey];
   if(!dayRec) return null;
@@ -660,16 +704,48 @@ function getMemberStatusForDay(attKey, memberId){
 }
 function getDayStatusSummary(attKey){
   const dayRec = attendance[attKey] || {};
-  const result = { present:0, late:0, absent:0, total:0 };
+  const r = { present:0, late:0, absent:0, total:0 };
   Object.keys(dayRec).forEach(mid=>{
     const rec = dayRec[mid];
     const st = typeof rec === 'string' ? rec : (rec && rec.status);
-    if(st === 'present') result.present++;
-    else if(st === 'late') result.late++;
-    else if(st === 'absent') result.absent++;
-    result.total++;
+    if(st === 'present') r.present++;
+    else if(st === 'late') r.late++;
+    else if(st === 'absent') r.absent++;
+    r.total++;
   });
-  return result;
+  return r;
+}
+
+/* محاسبه سابقه یک عضو در یک ماه در یک کلاس */
+function memberClassMonthStats(memberId, classId, mk){
+  const cls = getClass(classId);
+  if(!cls) return { present:0, late:0, absent:0, total:0, pct:0 };
+  const [jy,jm] = mk.split('-').map(Number);
+  const total = daysInMonth(jy,jm);
+  let present=0, late=0, absent=0;
+  for(let d=1; d<=total; d++){
+    const wd = weekdayOf(jy,jm,d);
+    if(!classDaysMatch(cls.days, wd)) continue;
+    const dk = `${jy}-${String(jm).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const ak = `${classId}|${dk}`;
+    const st = getMemberStatusForDay(ak, memberId);
+    if(st==='present') present++;
+    else if(st==='late') late++;
+    else if(st==='absent') absent++;
+  }
+  const tot = present+late+absent;
+  const pct = tot? Math.round((present/tot)*100) : 0;
+  return { present, late, absent, total:tot, pct };
+}
+/* جمع سابقه عضو در همه کلاس‌ها در یک ماه */
+function memberMonthTotalStats(memberId, mk){
+  let present=0, late=0, absent=0;
+  memberClasses(getMember(memberId)||{enrollments:[]}).forEach(c=>{
+    const s = memberClassMonthStats(memberId, c.id, mk);
+    present += s.present; late += s.late; absent += s.absent;
+  });
+  const tot = present+late+absent;
+  return { present, late, absent, total:tot, pct: tot?Math.round(present/tot*100):0 };
 }
 
 /* =========================================================
@@ -734,7 +810,7 @@ render = function(){
 };
 
 /* =========================================================
-   Sports management
+   Sports
    ========================================================= */
 function renderSportsList(){
   const el = document.getElementById('sportsList');
@@ -743,7 +819,7 @@ function renderSportsList(){
     const usage = classes.filter(c=>c.sport===s).length;
     return `<div class="sport-row">
       <div class="name">${s} ${usage?`<span class="badge">${toFa(usage)} کلاس</span>`:''}</div>
-      <button class="del-btn" onclick="removeSport('${s.replace(/'/g,"\\'")}')">🗑 حذف</button>
+      <button class="del-btn" onclick="removeSport('${s.replace(/'/g,"\\'")}')">🗑</button>
     </div>`;
   }).join('') || '<div class="empty" style="padding:16px">هیچ رشته‌ای تعریف نشده</div>';
 }
@@ -756,13 +832,13 @@ function addSport(){
   save(LS.sports, sports);
   input.value = '';
   renderSportsList();
-  toast('✅ رشته اضافه شد','success');
+  toast('✅ اضافه شد','success');
 }
 function removeSport(name){
   if(sports.length <= 1){ toast('حداقل یک رشته لازم است','error'); return; }
   const usage = classes.filter(c=>c.sport===name).length;
   const msg = usage
-    ? `این رشته در ${toFa(usage)} کلاس استفاده می‌شود. با حذف، این کلاس‌ها به «سایر» تغییر می‌کنند. ادامه می‌دهید؟`
+    ? `این رشته در ${toFa(usage)} کلاس استفاده می‌شود. کلاس‌ها به «سایر» تغییر می‌کنند. ادامه؟`
     : 'این رشته حذف شود؟';
   if(!confirm(msg)) return;
   if(usage){
@@ -821,7 +897,7 @@ function render(){
 }
 
 /* =========================================================
-   Home (با بنر هشدار پشتیبان)
+   Home
    ========================================================= */
 function renderHome(){
   const j=todayJ(); const mk=currentMK(); const ml=mkLabel(mk);
@@ -829,7 +905,6 @@ function renderHome(){
   const due=members.reduce((s,m)=>s+memberMonthlyFee(m),0);
   const unpaid=members.filter(m=>!payments.some(p=>p.memberId===m.id && p.month===mk)).length;
   const pct = due>0 ? Math.round(paid/due*100) : 0;
-  // هشدار پشتیبان
   const hoursSince = lastBackupTs ? Math.floor((Date.now()-lastBackupTs)/3600000) : 9999;
   const showBackupBanner = hoursSince >= 24 && (members.length + coaches.length + classes.length) > 0;
 
@@ -839,7 +914,7 @@ function renderHome(){
       <div class="icon">💾</div>
       <div class="text">
         <b>پشتیبان‌گیری لازم است</b><br>
-        ${lastBackupTs ? `آخرین پشتیبان: ${toFa(hoursSince)} ساعت پیش` : 'هنوز پشتیبان نگرفته‌اید'}
+        ${lastBackupTs ? `${toFa(hoursSince)} ساعت از آخرین پشتیبان گذشته` : 'هنوز پشتیبان نگرفته‌اید'}
       </div>
       <button onclick="openSettings()">پشتیبان</button>
     </div>` : ''}
@@ -858,7 +933,7 @@ function renderHome(){
       <div class="stat-box"><div class="icon">👥</div><div class="num">${toFa(members.length)}</div><div class="label">عضو</div></div>
       <div class="stat-box"><div class="icon">🧑‍🏫</div><div class="num">${toFa(coaches.length)}</div><div class="label">مربی</div></div>
       <div class="stat-box"><div class="icon">📚</div><div class="num">${toFa(classes.length)}</div><div class="label">کلاس</div></div>
-      <div class="stat-box"><div class="icon">📋</div><div class="num">${toFa(classes.reduce((s,c)=>s+classMemberCount(c.id),0))}</div><div class="label">ثبت‌نام کل</div></div>
+      <div class="stat-box"><div class="icon">📋</div><div class="num">${toFa(classes.reduce((s,c)=>s+classMemberCount(c.id),0))}</div><div class="label">ثبت‌نام</div></div>
     </div>
 
     <div class="card">
@@ -875,9 +950,9 @@ function renderHome(){
     </div>
 
     <button class="btn btn-telegram" onclick="sendReportToTelegram()">📤 ارسال گزارش به تلگرام</button>
-    <button class="btn btn-outline" onclick="openMemberModal()">➕ ثبت عضو جدید</button>
-    <button class="btn btn-outline" onclick="openCoachModal()">➕ ثبت مربی جدید</button>
-    <button class="btn btn-outline" onclick="openClassModal()">➕ ثبت کلاس جدید</button>
+    <button class="btn btn-outline" onclick="openMemberModal()">➕ ثبت عضو</button>
+    <button class="btn btn-outline" onclick="openCoachModal()">➕ ثبت مربی</button>
+    <button class="btn btn-outline" onclick="openClassModal()">➕ ثبت کلاس</button>
   `;
 }
 
@@ -902,13 +977,13 @@ function renderMembers(){
     <div class="card">
       <div style="display:flex; justify-content:space-between; align-items:center">
         <h2 style="margin:0">👥 اعضا (${toFa(filtered.length)}/${toFa(members.length)})</h2>
-        <button class="btn btn-sm btn-primary" onclick="openMemberModal()">➕ افزودن</button>
+        <button class="btn btn-sm btn-primary" onclick="openMemberModal()">➕</button>
       </div>
     </div>
     <div class="card">
       <div class="search-box">
         <span class="s-icon">🔍</span>
-        <input placeholder="جستجو نام یا شماره..." value="${memberFilter.q}" oninput="memberFilter.q=this.value; render()">
+        <input placeholder="جستجو..." value="${memberFilter.q}" oninput="memberFilter.q=this.value; render()">
       </div>
       <div class="chips">
         <div class="chip ${!memberFilter.paid?'active':''}" onclick="memberFilter.paid=''; render()">همه</div>
@@ -927,39 +1002,44 @@ function renderMembers(){
       const isPaid = !!paidRec;
       const mcs = memberClasses(m);
       const fee = memberMonthlyFee(m);
-      const payDateStr = paidRec && paidRec.payDateJalali ? paidRec.payDateJalali : (paidRec ? '—' : '');
-      const discountStr = paidRec && paidRec.discount ? `<br>🎁 تخفیف: <span class="money">${fmt(paidRec.discount)}</span> ت` : '';
+      const stats = memberMonthTotalStats(m.id, mk);
       return `
         <div class="item">
           <div class="title">${m.first} ${m.last}
-            ${isPaid?'<span class="badge badge-green">✅ پرداخت شد</span>':'<span class="badge badge-warn">⏳ بدهکار</span>'}
+            ${isPaid?'<span class="badge badge-green">✅</span>':'<span class="badge badge-warn">⏳</span>'}
             ${mcs.length>1?`<span class="badge">${toFa(mcs.length)} کلاس</span>`:''}
           </div>
           <div class="meta">
             📞 ${m.phone||'—'}<br>
-            💰 شهریه ماهانه: <b class="money" style="color:var(--primary)">${fmt(fee)} ت</b>
-            ${discountStr}
-            ${isPaid ? `<br>📅 تاریخ پرداخت: <b>${payDateStr}</b>` : ''}
+            💰 شهریه: <b class="money" style="color:var(--primary)">${fmt(fee)} ت</b>
+            ${paidRec && paidRec.discount ? `<br>🎁 تخفیف: <span class="money">${fmt(paidRec.discount)}</span> ت` : ''}
+            ${isPaid && paidRec.payDateJalali ? `<br>📅 تاریخ پرداخت: <b>${paidRec.payDateJalali}</b>` : ''}
+            <br>📊 سابقه این ماه: 
+            <span class="badge badge-green">${toFa(stats.present)} حاضر</span>
+            <span class="badge badge-warn">${toFa(stats.late)} تاخیر</span>
+            <span class="badge badge-red">${toFa(stats.absent)} غایب</span>
+            <span class="badge badge-info">${toFa(stats.pct)}%</span>
             <br>📚 کلاس‌ها:
             ${mcs.length ? mcs.map(c=>{
               const co=getCoach(c.coachId);
               return `<div style="margin-top:4px; padding:4px 8px; background:var(--bg); border-radius:6px; font-size:11px">
-                🏅 ${c.sport} • 🧑‍🏫 ${co?co.first+' '+co.last:'—'} • 📅 ${daysLabel(c.days)} • 🕐 ${c.start}-${c.end} • <span class="money">${fmt(c.fee)}</span> ت
+                🏅 ${c.sport} • 🧑‍🏫 ${co?co.first+' '+co.last:'—'} • ${daysLabel(c.days)} • <span class="money">${fmt(c.fee)}</span> ت
               </div>`;
-            }).join('') : '<div style="color:var(--muted); font-size:11px; margin-top:4px">— عضو هیچ کلاسی نیست</div>'}
+            }).join('') : '<div style="color:var(--muted); font-size:11px">— بدون کلاس</div>'}
           </div>
           <div class="actions">
-            <button class="btn btn-sm btn-outline" onclick="editMember('${m.id}')">✏️ ویرایش</button>
-            <button class="btn btn-sm btn-primary" onclick="openPayModal('${m.id}')">💵 شهریه</button>
+            <button class="btn btn-sm btn-outline" onclick="editMember('${m.id}')">✏️</button>
+            <button class="btn btn-sm btn-primary" onclick="openPayModal('${m.id}')">💵</button>
+            <button class="btn btn-sm btn-info" onclick="viewMemberHistory('${m.id}')">📊 سابقه</button>
             <button class="btn btn-sm btn-danger" onclick="deleteMember('${m.id}')">🗑</button>
           </div>
         </div>`;
-    }).join('') : `<div class="card"><div class="empty"><div class="icon">👥</div>${members.length?'نتیجه‌ای یافت نشد':'هنوز عضوی ثبت نشده'}</div>${!members.length?'<button class="btn btn-primary" onclick="openMemberModal()">➕ ثبت اولین عضو</button>':''}</div>`}
+    }).join('') : `<div class="card"><div class="empty"><div class="icon">👥</div>${members.length?'نتیجه‌ای یافت نشد':'هنوز عضوی ثبت نشده'}</div></div>`}
   `;
 }
 
 function openMemberModal(id){
-  document.getElementById('memberModalTitle').innerHTML = id ? '✏️ ویرایش عضو' : '➕ ثبت عضو جدید';
+  document.getElementById('memberModalTitle').innerHTML = id ? '✏️ ویرایش عضو' : '➕ ثبت عضو';
   document.getElementById('memberId').value = id||'';
   tempEnrollments = [];
   if(id){
@@ -979,7 +1059,7 @@ function openMemberModal(id){
 function renderMemberClassPicker(){
   const list = document.getElementById('mClassList');
   if(!classes.length){
-    list.innerHTML = '<div class="empty" style="padding:16px; font-size:12px">هنوز کلاسی تعریف نشده. ابتدا از تب «کلاس‌ها» اضافه کنید.</div>';
+    list.innerHTML = '<div class="empty" style="padding:16px; font-size:12px">هنوز کلاسی تعریف نشده</div>';
   } else {
     list.innerHTML = classes.map(c=>{
       const co = getCoach(c.coachId);
@@ -988,7 +1068,7 @@ function renderMemberClassPicker(){
         <div class="chk">✓</div>
         <div class="info">
           <div class="name">🏅 ${c.sport} — 🧑‍🏫 ${co?co.first+' '+co.last:'—'}</div>
-          <div class="sub">📅 ${daysLabel(c.days)} • 🕐 ${c.start}-${c.end} • <span class="money">${fmt(c.fee)}</span> ت</div>
+          <div class="sub">${daysLabel(c.days)} • <span class="money">${fmt(c.fee)}</span> ت</div>
         </div>
       </div>`;
     }).join('');
@@ -1020,6 +1100,48 @@ function deleteMember(id){
   save(LS.members,members); save(LS.payments,payments); save(LS.attendance,attendance); render(); toast('حذف شد');
 }
 
+/* مشاهده سابقه ماهانه عضو */
+function viewMemberHistory(id){
+  const m = getMember(id); if(!m) return;
+  const mcs = memberClasses(m);
+  if(!mcs.length){ showInfoModal(`<h3>سابقه ${m.first} ${m.last}</h3><div class="empty">این عضو در هیچ کلاسی نیست</div><button class="btn btn-outline" onclick="closeModal('modalInfo')">بستن</button>`); return; }
+  const now = todayJ();
+  // 6 ماه اخیر
+  const months = [];
+  for(let i=0;i<6;i++){
+    let y=now.jy, mth=now.jm - i;
+    while(mth<1){ mth+=12; y--; }
+    months.push(`${y}-${String(mth).padStart(2,'0')}`);
+  }
+  let html = `<h3>📊 سابقه ${m.first} ${m.last}</h3>
+    <div style="font-size:12px; color:var(--muted); margin:6px 0 10px">${toFa(mcs.length)} کلاس — ۶ ماه اخیر</div>`;
+  months.forEach(mk=>{
+    const st = memberMonthTotalStats(id, mk);
+    if(st.total === 0) return;
+    html += `<div style="margin-bottom:10px">
+      <div style="font-weight:700; color:var(--primary); margin-bottom:4px">📅 ${mkLabel(mk)}</div>
+      <div class="att-stat-row">
+        <div class="att-stat-cell p"><div class="n">${toFa(st.present)}</div><div class="l">حاضر</div></div>
+        <div class="att-stat-cell l"><div class="n">${toFa(st.late)}</div><div class="l">تاخیر</div></div>
+        <div class="att-stat-cell a"><div class="n">${toFa(st.absent)}</div><div class="l">غایب</div></div>
+        <div class="att-stat-cell t"><div class="n">${toFa(st.pct)}%</div><div class="l">درصد</div></div>
+      </div>
+      ${mcs.map(c=>{
+        const s = memberClassMonthStats(id, c.id, mk);
+        if(s.total === 0) return '';
+        return `<div style="font-size:11px; padding:4px 8px; background:var(--bg); border-radius:6px; margin-top:4px">
+          🏅 ${c.sport}: ✅ ${toFa(s.present)} • ⏰ ${toFa(s.late)} • ❌ ${toFa(s.absent)} (${toFa(s.pct)}%)
+        </div>`;
+      }).join('')}
+    </div>`;
+  });
+  if(html.indexOf('📅') === -1){
+    html += `<div class="empty">سابقه‌ای ثبت نشده</div>`;
+  }
+  html += `<button class="btn btn-outline" onclick="closeModal('modalInfo')">بستن</button>`;
+  showInfoModal(html);
+}
+
 /* =========================================================
    Coaches
    ========================================================= */
@@ -1028,7 +1150,7 @@ function renderCoaches(){
   return `
     <div class="card"><div style="display:flex; justify-content:space-between; align-items:center">
       <h2 style="margin:0">🧑‍🏫 مربیان (${toFa(coaches.length)})</h2>
-      <button class="btn btn-sm btn-primary" onclick="openCoachModal()">➕ افزودن</button>
+      <button class="btn btn-sm btn-primary" onclick="openCoachModal()">➕</button>
     </div></div>
     ${coaches.map(c=>{
       const myClasses = classes.filter(x=>x.coachId===c.id);
@@ -1041,19 +1163,19 @@ function renderCoaches(){
           <div class="meta">
             ${mySports.length ? `🏅 ${mySports.join(' • ')}<br>` : ''}
             📞 ${c.phone||'—'}<br>
-            💰 حقوق ماهانه: <b class="money" style="color:var(--primary); font-size:14px">${fmt(salary)} ت</b><br>
-            📚 ${toFa(myClasses.length)} کلاس • 👥 ${toFa(totalStudents)} شاگرد-کلاس
+            💰 حقوق: <b class="money" style="color:var(--primary)">${fmt(salary)} ت</b><br>
+            📚 ${toFa(myClasses.length)} کلاس • 👥 ${toFa(totalStudents)} شاگرد
           </div>
           ${myClasses.length ? `<div style="margin-top:8px">${myClasses.map(cl=>`
             <div class="coach-class">
               <div class="t">🏅 ${cl.sport}</div>
-              <div class="m">📅 ${daysLabel(cl.days)} • 🕐 ${cl.start}-${cl.end} • 👥 ${toFa(classMemberCount(cl.id))} نفر • <span class="money">${fmt(cl.fee)}</span> ت</div>
+              <div class="m">${daysLabel(cl.days)} • 🕐 ${cl.start}-${cl.end} • 👥 ${toFa(classMemberCount(cl.id))} • <span class="money">${fmt(cl.fee)}</span> ت</div>
             </div>
-          `).join('')}</div>` : '<div style="color:var(--muted); font-size:11px; margin-top:6px">— هنوز کلاسی ندارد</div>'}
+          `).join('')}</div>` : '<div style="color:var(--muted); font-size:11px; margin-top:6px">— بدون کلاس</div>'}
           <div class="actions">
-            <button class="btn btn-sm btn-info" onclick="openCoachAttendance('${c.id}')">📋 حضور و غیاب</button>
-            <button class="btn btn-sm btn-outline" onclick="openClassModalForCoach('${c.id}')">➕ کلاس جدید</button>
-            <button class="btn btn-sm btn-outline" onclick="editCoach('${c.id}')">✏️ ویرایش</button>
+            <button class="btn btn-sm btn-info" onclick="openCoachAttendance('${c.id}')">📋 حضور</button>
+            <button class="btn btn-sm btn-outline" onclick="openClassModalForCoach('${c.id}')">➕ کلاس</button>
+            <button class="btn btn-sm btn-outline" onclick="editCoach('${c.id}')">✏️</button>
             <button class="btn btn-sm btn-danger" onclick="deleteCoach('${c.id}')">🗑</button>
           </div>
         </div>`;
@@ -1066,7 +1188,7 @@ function openCoachAttendance(coachId){
   switchTab('attendance');
 }
 function openCoachModal(id){
-  document.getElementById('coachModalTitle').innerHTML = id ? '✏️ ویرایش مربی' : '➕ ثبت مربی جدید';
+  document.getElementById('coachModalTitle').innerHTML = id ? '✏️ ویرایش مربی' : '➕ ثبت مربی';
   document.getElementById('coachId').value = id||'';
   if(id){
     const c=coaches.find(x=>x.id===id);
@@ -1098,7 +1220,7 @@ function saveCoach(){
 }
 function editCoach(id){ openCoachModal(id); }
 function deleteCoach(id){
-  if(!confirm('این مربی و همه کلاس‌هایش حذف شوند؟')) return;
+  if(!confirm('این مربی و کلاس‌هایش حذف شوند؟')) return;
   const myClasses = classes.filter(c=>c.coachId===id).map(c=>c.id);
   coaches=coaches.filter(c=>c.id!==id);
   classes=classes.filter(c=>c.coachId!==id);
@@ -1115,7 +1237,7 @@ function renderClasses(){
   return `
     <div class="card"><div style="display:flex; justify-content:space-between; align-items:center">
       <h2 style="margin:0">📚 کلاس‌ها (${toFa(classes.length)})</h2>
-      <button class="btn btn-sm btn-primary" onclick="openClassModal()">➕ افزودن</button>
+      <button class="btn btn-sm btn-primary" onclick="openClassModal()">➕</button>
     </div></div>
     ${classes.map(c=>{
       const co=getCoach(c.coachId);
@@ -1125,13 +1247,14 @@ function renderClasses(){
           <div class="title">🏅 ${c.sport} <span class="badge">${toFa(cnt)} شاگرد</span></div>
           <div class="meta">
             🧑‍🏫 ${co?co.first+' '+co.last:'—'}<br>
-            📅 ${daysLabel(c.days)} • 🕐 ${c.start}-${c.end}<br>
-            💰 شهریه این کلاس: <b class="money" style="color:var(--primary)">${fmt(c.fee)} ت</b><br>
-            📊 درآمد کلاس: <span class="money">${fmt(cnt * Number(c.fee||0))}</span> ت
+            ${daysLabel(c.days)} • 🕐 ${c.start}-${c.end}<br>
+            💰 شهریه: <b class="money" style="color:var(--primary)">${fmt(c.fee)} ت</b><br>
+            📊 درآمد: <span class="money">${fmt(cnt * Number(c.fee||0))}</span> ت
           </div>
           <div class="actions">
-            <button class="btn btn-sm btn-outline" onclick="editClass('${c.id}')">✏️ ویرایش</button>
-            <button class="btn btn-sm btn-outline" onclick="viewClassMembers('${c.id}')">👥 اعضا</button>
+            <button class="btn btn-sm btn-outline" onclick="editClass('${c.id}')">✏️</button>
+            <button class="btn btn-sm btn-outline" onclick="viewClassMembers('${c.id}')">👥</button>
+            <button class="btn btn-sm btn-info" onclick="openClassAttendance('${c.id}')">📋 حضور</button>
             <button class="btn btn-sm btn-danger" onclick="deleteClass('${c.id}')">🗑</button>
           </div>
         </div>`;
@@ -1139,7 +1262,7 @@ function renderClasses(){
   `;
 }
 function openClassModal(id, coachId){
-  document.getElementById('classModalTitle').innerHTML = id ? '✏️ ویرایش کلاس' : '➕ ثبت کلاس جدید';
+  document.getElementById('classModalTitle').innerHTML = id ? '✏️ ویرایش کلاس' : '➕ ثبت کلاس';
   document.getElementById('classId').value = id||'';
   const cs = document.getElementById('clCoach');
   cs.innerHTML = coaches.length ? coaches.map(c=>`<option value="${c.id}">${c.first} ${c.last}</option>`).join('') : '<option value="">— ابتدا مربی ثبت کنید —</option>';
@@ -1182,7 +1305,7 @@ function saveClass(){
 }
 function editClass(id){ openClassModal(id); }
 function deleteClass(id){
-  if(!confirm('این کلاس حذف شود؟ اعضا از آن خارج می‌شوند.')) return;
+  if(!confirm('این کلاس حذف شود؟')) return;
   classes=classes.filter(c=>c.id!==id);
   members=members.map(m=>({...m, enrollments:(m.enrollments||[]).filter(cid=>cid!==id)}));
   Object.keys(attendance).forEach(k=>{ if(k.startsWith(id+'|')) delete attendance[k]; });
@@ -1195,14 +1318,14 @@ function viewClassMembers(id){
   const list = members.filter(m=>(m.enrollments||[]).includes(id));
   const co = getCoach(cls.coachId);
   const html = `
-    <h3 style="margin-bottom:8px">👥 اعضای کلاس ${cls.sport}</h3>
+    <h3 style="margin-bottom:8px">👥 اعضای ${cls.sport}</h3>
     <div style="font-size:12px; color:var(--muted); margin-bottom:10px">
-      🧑‍🏫 ${co?co.first+' '+co.last:'—'} • 📅 ${daysLabel(cls.days)} • 🕐 ${cls.start}-${cls.end} • <span class="money">${fmt(cls.fee)}</span> ت
+      🧑‍🏫 ${co?co.first+' '+co.last:'—'} • ${daysLabel(cls.days)} • <span class="money">${fmt(cls.fee)}</span> ت
     </div>
     ${list.length ? list.map((m,i)=>`
       <div style="padding:8px 0; border-bottom:1px solid var(--border); font-size:13px">
         ${toFa(i+1)}. <b>${m.first} ${m.last}</b> ${m.phone?`<span style="color:var(--muted); font-size:11px">• ${m.phone}</span>`:''}
-      </div>`).join('') : '<div class="empty">عضوی در این کلاس نیست</div>'}
+      </div>`).join('') : '<div class="empty">عضوی نیست</div>'}
     <button class="btn btn-outline" onclick="closeModal('modalInfo')">بستن</button>
   `;
   showInfoModal(html);
@@ -1225,9 +1348,13 @@ function showInfoModal(html){
 function renderAttendance(){
   if(attView.mode==='coachClasses') return renderCoachClasses();
   if(attView.mode==='classes') return renderAttClasses();
-  if(attView.mode==='calendar') return renderAttCalendar();
-  if(attView.mode==='list') return renderAttList();
+  if(attView.mode==='matrix') return renderMatrix();
   return '';
+}
+function openClassAttendance(id){
+  attView.mode='matrix'; attView.classId=id;
+  attView.monthKey = attView.monthKey || currentMK();
+  switchTab('attendance');
 }
 function renderCoachClasses(){
   const coach = getCoach(attView.coachId);
@@ -1237,8 +1364,8 @@ function renderCoachClasses(){
   return `
     <div class="card">
       <div style="display:flex; justify-content:space-between; align-items:center">
-        <h2 style="margin:0; font-size:14px">📋 حضور و غیاب — ${coach.first} ${coach.last}</h2>
-        <button class="btn btn-sm btn-outline" onclick="attView.mode='classes'; switchTab('attendance')">‹ کلاس‌ها</button>
+        <h2 style="margin:0; font-size:14px">📋 حضور — ${coach.first} ${coach.last}</h2>
+        <button class="btn btn-sm btn-outline" onclick="attView.mode='classes'; attView.coachId=null; render()">‹ کلاس‌ها</button>
       </div>
       <label style="margin-top:10px">ماه</label>
       <select onchange="attView.monthKey=this.value; render()">${monthOptions(mk)}</select>
@@ -1247,12 +1374,11 @@ function renderCoachClasses(){
       <h2>📚 کلاس‌های این مربی</h2>
       ${myClasses.length ? myClasses.map(c=>{
         const cnt=classMemberCount(c.id);
-        const att=classMonthAttendanceCount(c.id, mk);
-        return `<div class="att-class-card" onclick="openCal('${c.id}')">
+        return `<div class="att-class-card" onclick="openClassAttendance('${c.id}')">
           <div class="title">🏅 ${c.sport}</div>
-          <div class="meta">📅 ${daysLabel(c.days)} • 🕐 ${c.start}-${c.end}<br>👥 ${toFa(cnt)} شاگرد ${att?`• ✅ ${toFa(att)} جلسه ثبت شده`:''}</div>
+          <div class="meta">${daysLabel(c.days)} • 🕐 ${c.start}-${c.end}<br>👥 ${toFa(cnt)} شاگرد</div>
         </div>`;
-      }).join('') : '<div class="empty">این مربی هنوز کلاسی ندارد</div>'}
+      }).join('') : '<div class="empty">بدون کلاس</div>'}
     </div>
   `;
 }
@@ -1268,139 +1394,196 @@ function renderAttClasses(){
       <h2>🎯 انتخاب کلاس</h2>
       ${classes.length ? classes.map(c=>{
         const cnt=classMemberCount(c.id);
-        const att=classMonthAttendanceCount(c.id, mk);
         const co=getCoach(c.coachId);
-        return `<div class="att-class-card" onclick="openCal('${c.id}')">
+        return `<div class="att-class-card" onclick="openClassAttendance('${c.id}')">
           <div class="title">🏅 ${c.sport} — ${co?co.first+' '+co.last:'—'}</div>
-          <div class="meta">📅 ${daysLabel(c.days)} • 🕐 ${c.start}-${c.end}<br>👥 ${toFa(cnt)} شاگرد ${att?`• ✅ ${toFa(att)} جلسه ثبت شده`:''}</div>
+          <div class="meta">${daysLabel(c.days)} • 🕐 ${c.start}-${c.end}<br>👥 ${toFa(cnt)} شاگرد</div>
         </div>`;
       }).join('') : '<div class="empty"><div class="icon">📋</div>هنوز کلاسی وجود ندارد</div>'}
     </div>
   `;
 }
-function openCal(id){
-  attView.mode='calendar'; attView.classId=id;
-  attView.monthKey=attView.monthKey||currentMK();
-  render();
-}
-function renderAttCalendar(){
-  const cls=getClass(attView.classId);
+
+/* =========================================================
+   ✅ جدول ماهیانه حضور و غیاب
+   ========================================================= */
+function renderMatrix(){
+  const cls = getClass(attView.classId);
   if(!cls){ attView.mode='classes'; render(); return ''; }
-  const mk=attView.monthKey||currentMK();
-  const [jy,jm]=mk.split('-').map(Number);
-  const total=daysInMonth(jy,jm);
-  const first=weekdayOf(jy,jm,1);
-  let cal='<div class="att-calendar">';
-  ['ش','ی','د','س','چ','پ','ج'].forEach(w=>cal+=`<div class="att-cal-head">${w}</div>`);
-  for(let i=0;i<first;i++) cal+='<div></div>';
-  const today=todayJ();
-  for(let d=1;d<=total;d++){
-    const wd=weekdayOf(jy,jm,d);
-    const active=classDaysMatch(cls.days,wd);
-    const dk=`${jy}-${String(jm).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
-    const ak=`${cls.id}|${dk}`;
-    const summary = getDayStatusSummary(ak);
-    const has = summary.total > 0;
-    const isT=(today.jy===jy&&today.jm===jm&&today.jd===d);
-    let dotClass = '';
-    if(has){
-      if(summary.absent > 0) dotClass = 'has-absent';
-      else if(summary.late > 0) dotClass = 'has-late';
-      else dotClass = 'has-record';
-    }
-    if(active) cal+=`<div class="att-cal-day active ${isT?'today':''} ${dotClass}" onclick="openList('${dk}')">${toFa(d)}</div>`;
-    else cal+=`<div class="att-cal-day">${toFa(d)}</div>`;
+  const mk = attView.monthKey || currentMK();
+  const [jy, jm] = mk.split('-').map(Number);
+  const totalDays = daysInMonth(jy, jm);
+  const today = todayJ();
+
+  // لیست روزهای کلاس
+  const classDays = [];
+  for(let d=1; d<=totalDays; d++){
+    const wd = weekdayOf(jy, jm, d);
+    if(classDaysMatch(cls.days, wd)) classDays.push({d, wd});
   }
-  cal+='</div>';
-  const co=getCoach(cls.coachId);
+
+  // اعضای کلاس، مرتب‌شده بر اساس نام خانوادگی
+  const classMembers = members.filter(m=>(m.enrollments||[]).includes(cls.id))
+    .sort((a,b)=> (a.last||'').localeCompare(b.last||'','fa'));
+
+  const co = getCoach(cls.coachId);
+
+  // ساخت هدر
+  let header = '<tr>';
+  header += `<th class="name-head">👤 نام عضو</th>`;
+  classDays.forEach(({d, wd})=>{
+    const isT = (today.jy===jy && today.jm===jm && today.jd===d);
+    header += `<th class="day-head ${isT?'today':''}" title="${PW[wd]} ${toFa(d)}">
+      <span class="dow">${PW_SHORT[wd]}</span>${toFa(d)}
+    </th>`;
+  });
+  header += `<th class="day-head" style="background:var(--primary-d); min-width:70px">📊 خلاصه</th>`;
+  header += '</tr>';
+
+  // ساخت سطرها
+  let body = '';
+  if(!classMembers.length){
+    body = `<tr><td colspan="${classDays.length + 2}" style="padding:20px; text-align:center">عضوی در این کلاس نیست</td></tr>`;
+  } else {
+    classMembers.forEach(m=>{
+      body += `<tr>`;
+      body += `<td class="name-cell">${m.first} ${m.last}</td>`;
+      let p=0, l=0, a=0;
+      classDays.forEach(({d})=>{
+        const dk = `${jy}-${String(jm).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+        const ak = `${cls.id}|${dk}`;
+        const st = getMemberStatusForDay(ak, m.id);
+        if(st==='present') p++;
+        else if(st==='late') l++;
+        else if(st==='absent') a++;
+        const mark = st==='present' ? '✅' : st==='late' ? '⏰' : st==='absent' ? '❌' : '·';
+        const cls2 = st==='present' ? 'present' : st==='late' ? 'late' : st==='absent' ? 'absent' : 'empty-mark';
+        body += `<td class="matrix-cell ${cls2}" onclick="cycleMatrix('${m.id}',${d})" title="${m.first} ${m.last} — ${toFa(d)}">
+          <div class="mark">${mark}</div>
+        </td>`;
+      });
+      const tot = p+l+a;
+      const pct = tot ? Math.round((p/tot)*100) : 0;
+      body += `<td class="col-sum" style="font-weight:700">
+        <span class="p">${toFa(p)}</span>/<span class="l">${toFa(l)}</span>/<span class="a">${toFa(a)}</span>
+        <br><small>${toFa(pct)}%</small>
+      </td>`;
+      body += `</tr>`;
+    });
+  }
+
+  // Footer با جمع ستون‌ها
+  let footer = '<tr><td class="name-cell">📊 جمع روز</td>';
+  classDays.forEach(({d})=>{
+    const dk = `${jy}-${String(jm).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const ak = `${cls.id}|${dk}`;
+    const s = getDayStatusSummary(ak);
+    footer += `<td class="col-sum">
+      <span class="p">${toFa(s.present)}</span><br>
+      <span class="l">${toFa(s.late)}</span>
+      <span class="a">${toFa(s.absent)}</span>
+    </td>`;
+  });
+  // جمع کل
+  let totalP=0, totalL=0, totalA=0;
+  classMembers.forEach(m=>{
+    classDays.forEach(({d})=>{
+      const dk = `${jy}-${String(jm).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+      const ak = `${cls.id}|${dk}`;
+      const st = getMemberStatusForDay(ak, m.id);
+      if(st==='present') totalP++;
+      else if(st==='late') totalL++;
+      else if(st==='absent') totalA++;
+    });
+  });
+  footer += `<td class="col-sum" style="background:var(--primary-light)">
+    <span class="p">${toFa(totalP)}</span>/<span class="l">${toFa(totalL)}</span>/<span class="a">${toFa(totalA)}</span>
+  </td>`;
+  footer += '</tr>';
+
   return `
     <div class="card">
       <div style="display:flex; justify-content:space-between; align-items:center; gap:8px">
-        <h2 style="margin:0; font-size:14px">📅 ${cls.sport} — ${co?co.first+' '+co.last:'—'}</h2>
+        <h2 style="margin:0; font-size:14px">📋 ${cls.sport} — ${co?co.first+' '+co.last:'—'}</h2>
         <button class="btn btn-sm btn-outline" onclick="attView.mode='${attView.coachId?'coachClasses':'classes'}'; render()">‹ بازگشت</button>
       </div>
-      <div style="font-size:12px; color:var(--muted); margin-top:6px">📅 ${daysLabel(cls.days)} • 🕐 ${cls.start}-${cls.end} • 👥 ${toFa(classMemberCount(cls.id))} شاگرد</div>
-    </div>
-    <div class="card">
-      <h2>🗓 ${mkLabel(mk)}</h2>
+      <div style="font-size:12px; color:var(--muted); margin-top:6px">${daysLabel(cls.days)} • 🕐 ${cls.start}-${cls.end} • 👥 ${toFa(classMembers.length)} شاگرد</div>
+      <label style="margin-top:10px">ماه</label>
       <select onchange="attView.monthKey=this.value; render()">${monthOptions(mk)}</select>
-      ${cal}
-      <div class="hint" style="margin-top:10px">🔵 امروز • 🟢 همه حاضر • 🟡 کسی تاخیر داشت • 🔴 کسی غایب بود • خاکستری: روز کلاس نیست</div>
     </div>
-    <button class="btn btn-telegram" onclick="sendAttTG('${cls.id}','${mk}')">📤 ارسال گزارش به تلگرام</button>
+
+    <div class="card">
+      <h2>🗓 جدول ${mkLabel(mk)}</h2>
+      <div class="hint" style="margin-bottom:8px">روی هر خانه کلیک کنید تا وضعیت عوض شود: خالی → ✅ → ⏰ → ❌ → خالی</div>
+      <div class="matrix-wrap">
+        <table class="matrix-table">
+          <thead>${header}</thead>
+          <tbody>${body}</tbody>
+          <tfoot>${footer}</tfoot>
+        </table>
+      </div>
+      <div class="legend">
+        <span><span class="dot" style="background:var(--success)"></span> حاضر</span>
+        <span><span class="dot" style="background:var(--warn)"></span> تاخیر</span>
+        <span><span class="dot" style="background:var(--danger)"></span> غایب موجه</span>
+        <span><span class="dot" style="background:var(--bg); border:1px solid var(--border)"></span> ثبت‌نشده</span>
+      </div>
+      <div class="matrix-actions">
+        <button class="btn btn-sm btn-success" onclick="markAllClassDays('present')">✅ همه حاضر</button>
+        <button class="btn btn-sm btn-outline" onclick="clearAllClassDays()">🧹 پاک کردن ماه</button>
+      </div>
+    </div>
+    <button class="btn btn-telegram" onclick="sendAttTG('${cls.id}','${mk}')">📤 ارسال گزارش این ماه به تلگرام</button>
   `;
 }
-function openList(dk){ attView.mode='list'; attView.date=dk; render(); }
-function renderAttList(){
-  const cls=getClass(attView.classId);
-  if(!cls){ attView.mode='classes'; render(); return ''; }
-  const dk=attView.date; const [jy,jm,jd]=dk.split('-').map(Number);
-  const wd=weekdayOf(jy,jm,jd);
-  const ak=`${cls.id}|${dk}`;
-  const classMembers=members.filter(m=>(m.enrollments||[]).includes(cls.id));
-  const summary = getDayStatusSummary(ak);
-  const uc = classMembers.length - summary.present - summary.late - summary.absent;
-  const sorted=[...classMembers].sort((a,b)=>(a.last||'').localeCompare(b.last||'','fa'));
-  const co=getCoach(cls.coachId);
-  return `
-    <div class="card">
-      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px">
-        <h2 style="margin:0; font-size:14px">📋 ${PW[wd]} ${toFa(jd)} ${PM[jm-1]}</h2>
-        <button class="btn btn-sm btn-outline" onclick="attView.mode='calendar'; render()">‹ بازگشت</button>
-      </div>
-      <div style="font-size:12px; color:var(--muted); margin-top:6px">🏅 ${cls.sport} • 🧑‍🏫 ${co?co.first+' '+co.last:'—'} • 🕐 ${cls.start}-${cls.end}</div>
-      <div class="att-stat-row">
-        <div class="att-stat-cell p"><div class="n">${toFa(summary.present)}</div><div class="l">حاضر</div></div>
-        <div class="att-stat-cell l"><div class="n">${toFa(summary.late)}</div><div class="l">تاخیر</div></div>
-        <div class="att-stat-cell a"><div class="n">${toFa(summary.absent)}</div><div class="l">غایب موجه</div></div>
-        <div class="att-stat-cell t"><div class="n">${toFa(uc)}</div><div class="l">ثبت‌نشده</div></div>
-      </div>
-    </div>
-    <div class="card">
-      <div style="display:flex; gap:6px; margin-bottom:8px; flex-wrap:wrap">
-        <button class="btn btn-sm btn-success" style="flex:1" onclick="markAll('present')">✅ همه حاضر</button>
-        <button class="btn btn-sm btn-outline" style="flex:1" onclick="markAll(null)">🧹 پاک کردن</button>
-      </div>
-      <div class="att-list">
-        ${sorted.length ? sorted.map((m,i)=>{
-          const rec = getAttRec(ak, m.id);
-          const st = rec ? rec.status : null;
-          return `<div class="att-row">
-            <div class="info">
-              <div class="name">${toFa(i+1)}. ${m.first} ${m.last}</div>
-              <div class="sub">💰 شهریه این کلاس: <span class="money">${fmt(cls.fee)}</span> ت</div>
-            </div>
-            <div class="btns">
-              <button class="att-btn ${st==='present'?'present':''}" onclick="toggAtt('${m.id}','present')" title="حاضر">✅</button>
-              <button class="att-btn ${st==='late'?'late':''}" onclick="toggAtt('${m.id}','late')" title="تاخیر">⏰</button>
-              <button class="att-btn ${st==='absent'?'absent':''}" onclick="toggAtt('${m.id}','absent')" title="غایب موجه">❌</button>
-            </div>
-          </div>`;
-        }).join('') : '<div class="empty">عضوی در این کلاس نیست</div>'}
-      </div>
-    </div>
-    <button class="btn btn-telegram" onclick="sendAttTG('${cls.id}','${attView.monthKey}')">📤 ارسال گزارش ماه به تلگرام</button>
-  `;
-}
-function toggAtt(mid, st){
-  const ak=`${attView.classId}|${attView.date}`;
-  const current = getMemberStatusForDay(ak, mid);
-  if(current === st) setAttRec(ak, mid, null);
-  else setAttRec(ak, mid, st);
+
+function cycleMatrix(memberId, day){
+  const cls = getClass(attView.classId);
+  if(!cls) return;
+  const mk = attView.monthKey || currentMK();
+  const [jy, jm] = mk.split('-').map(Number);
+  const dk = `${jy}-${String(jm).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
+  const ak = `${cls.id}|${dk}`;
+  const cur = getMemberStatusForDay(ak, memberId);
+  let next;
+  if(!cur) next = 'present';
+  else if(cur === 'present') next = 'late';
+  else if(cur === 'late') next = 'absent';
+  else next = null; // absent → خالی
+  setAttRec(ak, memberId, next);
   render();
 }
-function markAll(status){
-  const ak=`${attView.classId}|${attView.date}`;
-  const classMembers=members.filter(m=>(m.enrollments||[]).includes(attView.classId));
-  if(status){
-    classMembers.forEach(m=>{ setAttRec(ak, m.id, status); });
-    toast('همه حاضر شدند','success');
-  } else {
-    attendance[ak] = {};
-    save(LS.attendance, attendance);
-    toast('جلسه پاک شد','success');
+
+function markAllClassDays(status){
+  const cls = getClass(attView.classId);
+  if(!cls) return;
+  const mk = attView.monthKey || currentMK();
+  const [jy, jm] = mk.split('-').map(Number);
+  const totalDays = daysInMonth(jy, jm);
+  const classMembers = members.filter(m=>(m.enrollments||[]).includes(cls.id));
+  for(let d=1; d<=totalDays; d++){
+    const wd = weekdayOf(jy, jm, d);
+    if(!classDaysMatch(cls.days, wd)) continue;
+    const dk = `${jy}-${String(jm).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const ak = `${cls.id}|${dk}`;
+    classMembers.forEach(m=> setAttRec(ak, m.id, status));
   }
   render();
+  toast(`✅ همه ${status==='present'?'حاضر':''} شدند`, 'success');
+}
+function clearAllClassDays(){
+  if(!confirm('همه ثبت‌های این ماه پاک شوند؟')) return;
+  const cls = getClass(attView.classId);
+  if(!cls) return;
+  const mk = attView.monthKey || currentMK();
+  Object.keys(attendance).forEach(k=>{
+    if(k.startsWith(cls.id+'|') && k.split('|')[1].startsWith(mk)){
+      delete attendance[k];
+    }
+  });
+  save(LS.attendance, attendance);
+  render();
+  toast('پاک شد','success');
 }
 
 /* =========================================================
@@ -1416,10 +1599,10 @@ function renderFinance(){
   const profitColor = profit>=0?'var(--success)':'var(--danger)';
   return `
     <div class="card">
-      <h2>💰 گزارش مالی ${ml}</h2>
+      <h2>💰 مالی ${ml}</h2>
       <div style="display:grid; gap:10px">
         <div style="display:flex; justify-content:space-between; padding:10px; background:var(--success-light); border-radius:10px">
-          <span>شهریه دریافتی</span><b class="money" style="color:var(--success)">${fmt(paid)} ت</b>
+          <span>دریافتی</span><b class="money" style="color:var(--success)">${fmt(paid)} ت</b>
         </div>
         <div style="display:flex; justify-content:space-between; padding:10px; background:var(--bg); border-radius:10px">
           <span>کل شهریه</span><b class="money">${fmt(due)} ت</b>
@@ -1434,16 +1617,11 @@ function renderFinance(){
     </div>
     <div class="card">
       <h2>🧑‍🏫 حقوق مربیان</h2>
-      ${salaries.length ? salaries.map(x=>{
-        const myClasses = classes.filter(cl=>cl.coachId===x.c.id);
-        return `<div style="padding:10px 0; border-bottom:1px solid var(--border)">
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px">
-            <b>${x.c.first} ${x.c.last}</b>
-            <b class="money" style="color:var(--primary); font-size:14px">${fmt(x.salary)} ت</b>
-          </div>
-          <div style="font-size:11px; color:var(--muted)">${toFa(myClasses.length)} کلاس • ${toFa(x.c.rate)}% + <span class="money">${fmt(x.c.fixed)}</span> ثابت</div>
-        </div>`;
-      }).join('') : '<div class="empty">مربی ثبت نشده</div>'}
+      ${salaries.length ? salaries.map(x=>`
+        <div style="padding:10px 0; border-bottom:1px solid var(--border); display:flex; justify-content:space-between">
+          <b>${x.c.first} ${x.c.last}</b>
+          <b class="money" style="color:var(--primary)">${fmt(x.salary)} ت</b>
+        </div>`).join('') : '<div class="empty">مربی ثبت نشده</div>'}
     </div>
     <button class="btn btn-telegram" onclick="sendReportToTelegram()">📤 ارسال گزارش به تلگرام</button>
   `;
@@ -1458,8 +1636,8 @@ function openPayModal(mid){
   document.getElementById('payMemberName').textContent=`${m.first} ${m.last}`;
   const mcs=memberClasses(m);
   document.getElementById('payMemberClasses').innerHTML = mcs.length
-    ? mcs.map(c=>`• ${c.sport} (${daysLabel(c.days)}) — <span class="money">${fmt(c.fee)}</span> ت`).join('<br>')
-    : '— عضو هیچ کلاسی نیست';
+    ? mcs.map(c=>`• ${c.sport} — <span class="money">${fmt(c.fee)}</span> ت`).join('<br>')
+    : '— بدون کلاس';
   document.getElementById('payMonth').innerHTML=monthOptions(currentMK());
   const base = memberMonthlyFee(m);
   const baseEl = document.getElementById('payBaseAmount');
@@ -1491,15 +1669,13 @@ function savePayment(){
   const amtEl = document.getElementById('payAmount');
   const amount = amtEl.dataset.raw !== undefined ? Number(amtEl.dataset.raw||0) : parseMoney(amtEl.value);
   if(!amount && !discount){ toast('مبلغ را وارد کنید','error'); return; }
-  const todayJ_ = todayJ();
   payments=payments.filter(p=>!(p.memberId===mid && p.month===month));
   payments.push({
     id:crypto.randomUUID(), memberId:mid, month, amount, discount,
-    payDateJalali: jStr(todayJ_),
-    payDateTs: Date.now(),
+    payDateJalali: jStr(todayJ()), payDateTs: Date.now(),
     baseAmount: memberMonthlyFee(getMember(mid) || {enrollments:[]})
   });
-  save(LS.payments,payments); closeModal('modalPay'); render(); toast('✅ پرداخت ثبت شد','success');
+  save(LS.payments,payments); closeModal('modalPay'); render(); toast('✅ ثبت شد','success');
 }
 
 /* =========================================================
@@ -1509,46 +1685,42 @@ function renderReports(){
   return `
     <div class="card">
       <h2>📊 گزارش‌ها</h2>
-      <label>ماه گزارش</label>
+      <label>ماه</label>
       <div class="month-nav">
         <button onclick="shiftMonth(-1)">‹</button>
         <select onchange="reportMonthKey=this.value; render()">${monthOptions(reportMonthKey)}</select>
         <button onclick="shiftMonth(1)">›</button>
       </div>
-      <div class="hint">ماه انتخاب‌شده: ${mkLabel(reportMonthKey)}</div>
     </div>
     <div class="report-grid">
       <div class="report-card">
-        <h3>💵 شهریه‌های پرداختی</h3>
-        <p>لیست اعضا با مبلغ شهریه، تخفیف، مبلغ پرداختی و تاریخ پرداخت.</p>
+        <h3>💵 شهریه‌ها</h3>
         <div class="btn-row">
           <button class="btn btn-sm btn-pdf" onclick="exportTuitionPDF()">📄 PDF</button>
           <button class="btn btn-sm btn-excel" onclick="exportTuitionExcel()">📊 Excel</button>
         </div>
         <div class="btn-row full">
-          <button class="btn btn-sm btn-telegram" onclick="sendPDFToTG('tuition')">📤 ارسال PDF به تلگرام</button>
+          <button class="btn btn-sm btn-telegram" onclick="sendPDFToTG('tuition')">📤 PDF به تلگرام</button>
         </div>
       </div>
       <div class="report-card">
         <h3>🧑‍🏫 حقوق مربیان</h3>
-        <p>محاسبه حقوق بر اساس همه کلاس‌های هر مربی و درصد سهم.</p>
         <div class="btn-row">
           <button class="btn btn-sm btn-pdf" onclick="exportSalaryPDF()">📄 PDF</button>
           <button class="btn btn-sm btn-excel" onclick="exportSalaryExcel()">📊 Excel</button>
         </div>
         <div class="btn-row full">
-          <button class="btn btn-sm btn-telegram" onclick="sendPDFToTG('salary')">📤 ارسال PDF به تلگرام</button>
+          <button class="btn btn-sm btn-telegram" onclick="sendPDFToTG('salary')">📤 PDF به تلگرام</button>
         </div>
       </div>
       <div class="report-card">
-        <h3>📋 حضور و غیاب ماهیانه</h3>
-        <p>گزارش کامل حضور/تاخیر/غیاب همه اعضا در همه کلاس‌ها.</p>
+        <h3>📋 حضور و غیاب</h3>
         <div class="btn-row">
           <button class="btn btn-sm btn-pdf" onclick="exportAttPDF()">📄 PDF</button>
           <button class="btn btn-sm btn-excel" onclick="exportAttExcel()">📊 Excel</button>
         </div>
         <div class="btn-row full">
-          <button class="btn btn-sm btn-telegram" onclick="sendPDFToTG('attendance')">📤 ارسال PDF به تلگرام</button>
+          <button class="btn btn-sm btn-telegram" onclick="sendPDFToTG('attendance')">📤 PDF به تلگرام</button>
         </div>
       </div>
     </div>
@@ -1562,9 +1734,6 @@ function shiftMonth(d){
   render();
 }
 
-/* =========================================================
-   Report HTML
-   ========================================================= */
 function buildTuitionHTML(mk){
   const ml=mkLabel(mk);
   let rows='';
@@ -1581,21 +1750,18 @@ function buildTuitionHTML(mk){
       <td>${p && p.payDateJalali ? p.payDateJalali : '—'}</td>
     </tr>`;
   });
-  if(!rows) rows='<tr><td colspan="7" style="padding:16px;text-align:center">داده‌ای موجود نیست</td></tr>';
+  if(!rows) rows='<tr><td colspan="7" style="padding:16px;text-align:center">داده‌ای نیست</td></tr>';
   const totalFee=members.reduce((s,m)=>s+memberMonthlyFee(m),0);
   const totalPaid=payments.filter(p=>p.month===mk).reduce((s,p)=>s+Number(p.amount||0),0);
-  return reportShell('گزارش شهریه‌های پرداختی', ml, `
-    <table>
-      <thead><tr>
-        <th>#</th><th>نام و نام خانوادگی</th><th>کلاس‌ها</th><th>شهریه (ت)</th>
-        <th>تخفیف (ت)</th><th>پرداختی (ت)</th><th>تاریخ پرداخت</th>
-      </tr></thead>
-      <tbody>${rows}</tbody>
-      <tfoot><tr>
-        <td colspan="3" style="text-align:left">جمع کل</td>
-        <td>${fmt(totalFee)}</td><td>—</td><td style="color:#16a34a">${fmt(totalPaid)}</td><td>—</td>
-      </tr></tfoot>
-    </table>`);
+  return reportShell('گزارش شهریه‌ها', ml, `
+    <table><thead><tr>
+      <th>#</th><th>نام</th><th>کلاس‌ها</th><th>شهریه (ت)</th>
+      <th>تخفیف (ت)</th><th>پرداختی (ت)</th><th>تاریخ پرداخت</th>
+    </tr></thead>
+    <tbody>${rows}</tbody>
+    <tfoot><tr><td colspan="3" style="text-align:left">جمع</td>
+      <td>${fmt(totalFee)}</td><td>—</td><td style="color:#16a34a">${fmt(totalPaid)}</td><td>—</td>
+    </tr></tfoot></table>`);
 }
 function buildSalaryHTML(mk){
   const ml=mkLabel(mk);
@@ -1609,73 +1775,48 @@ function buildSalaryHTML(mk){
     totalSalary += sal;
     rows+=`<tr>
       <td>${toFa(i+1)}</td><td>${c.first} ${c.last}</td>
-      <td>${toFa(myClasses.length)}</td>
-      <td>${myClasses.map(cl=>cl.sport).join(' + ')||'—'}</td>
-      <td>${toFa(totalStudents)}</td>
-      <td>${fmt(totalIncome)}</td><td>${toFa(c.rate)}%</td>
-      <td>${fmt(percentShare)}</td><td>${fmt(c.fixed)}</td><td><b>${fmt(sal)}</b></td>
+      <td>${toFa(myClasses.length)}</td><td>${myClasses.map(cl=>cl.sport).join(' + ')||'—'}</td>
+      <td>${toFa(totalStudents)}</td><td>${fmt(totalIncome)}</td>
+      <td>${toFa(c.rate)}%</td><td>${fmt(percentShare)}</td>
+      <td>${fmt(c.fixed)}</td><td><b>${fmt(sal)}</b></td>
     </tr>`;
   });
-  if(!rows) rows='<tr><td colspan="10" style="padding:16px;text-align:center">داده‌ای موجود نیست</td></tr>';
-  return reportShell('گزارش حقوق ماهیانه مربیان', ml, `
-    <table>
-      <thead><tr>
-        <th>#</th><th>نام مربی</th><th>کلاس‌ها</th><th>رشته‌ها</th><th>کل شاگرد</th>
-        <th>جمع درآمد</th><th>درصد</th><th>سهم</th><th>ثابت</th><th>حقوق کل</th>
-      </tr></thead>
-      <tbody>${rows}</tbody>
-      <tfoot><tr>
-        <td colspan="9" style="text-align:left">جمع کل حقوق</td>
-        <td style="color:#0f766e">${fmt(totalSalary)}</td>
-      </tr></tfoot>
-    </table>`);
+  if(!rows) rows='<tr><td colspan="10" style="padding:16px;text-align:center">داده‌ای نیست</td></tr>';
+  return reportShell('گزارش حقوق', ml, `
+    <table><thead><tr>
+      <th>#</th><th>مربی</th><th>کلاس</th><th>رشته</th><th>شاگرد</th>
+      <th>درآمد</th><th>درصد</th><th>سهم</th><th>ثابت</th><th>کل</th>
+    </tr></thead>
+    <tbody>${rows}</tbody>
+    <tfoot><tr><td colspan="9" style="text-align:left">جمع</td>
+      <td style="color:#0f766e">${fmt(totalSalary)}</td>
+    </tr></tfoot></table>`);
 }
 function buildAttHTML(mk){
   const ml=mkLabel(mk);
   let idx=0, rows='';
   classes.forEach(c=>{
-    const sessions=[];
-    Object.keys(attendance).forEach(a=>{
-      if(a.startsWith(c.id+'|')){
-        const dp=a.split('|')[1];
-        if(dp.startsWith(mk) && attendance[a] && Object.keys(attendance[a]).length>0) sessions.push(dp);
-      }
-    });
     const classMembers = members.filter(m=>(m.enrollments||[]).includes(c.id));
     const co=getCoach(c.coachId);
     const sorted=[...classMembers].sort((a,b)=>(a.last||'').localeCompare(b.last||'','fa'));
     sorted.forEach(m=>{
       idx++;
-      let present=0, late=0, absent=0;
-      sessions.forEach(d=>{
-        const ak=`${c.id}|${d}`;
-        const st = getMemberStatusForDay(ak, m.id);
-        if(st==='present') present++;
-        else if(st==='late') late++;
-        else if(st==='absent') absent++;
-      });
-      const tot=present+late+absent;
-      const pct=tot?Math.round((present/tot)*100):0;
+      const s = memberClassMonthStats(m.id, c.id, mk);
       rows+=`<tr>
         <td>${toFa(idx)}</td><td>${m.first} ${m.last}</td><td>${c.sport}</td>
         <td>${co?co.first+' '+co.last:'—'}</td><td>${daysLabel(c.days)}</td>
-        <td>${toFa(sessions.length)}</td>
-        <td style="color:#16a34a">${toFa(present)}</td>
-        <td style="color:#f59e0b">${toFa(late)}</td>
-        <td style="color:#dc2626">${toFa(absent)}</td>
-        <td>${toFa(pct)}%</td>
+        <td>${toFa(s.present)}</td><td>${toFa(s.late)}</td>
+        <td>${toFa(s.absent)}</td><td>${toFa(s.pct)}%</td>
       </tr>`;
     });
   });
-  if(!rows) rows='<tr><td colspan="10" style="padding:16px;text-align:center">داده‌ای موجود نیست</td></tr>';
-  return reportShell('گزارش حضور و غیاب ماهیانه', ml, `
-    <table>
-      <thead><tr>
-        <th>#</th><th>نام</th><th>رشته</th><th>مربی</th><th>روزها</th>
-        <th>جلسات</th><th>حاضر</th><th>تاخیر</th><th>غایب موجه</th><th>درصد حضور</th>
-      </tr></thead>
-      <tbody>${rows}</tbody>
-    </table>`);
+  if(!rows) rows='<tr><td colspan="9" style="padding:16px;text-align:center">داده‌ای نیست</td></tr>';
+  return reportShell('گزارش حضور و غیاب', ml, `
+    <table><thead><tr>
+      <th>#</th><th>نام</th><th>رشته</th><th>مربی</th><th>روزها</th>
+      <th>حاضر</th><th>تاخیر</th><th>غایب موجه</th><th>درصد</th>
+    </tr></thead>
+    <tbody>${rows}</tbody></table>`);
 }
 function reportShell(title, monthLabel, tableHTML){
   return `<div style="font-family:Vazirmatn,Tahoma,sans-serif; direction:rtl; padding:24px; background:#fff; color:#111827; width:1100px;">
@@ -1684,7 +1825,7 @@ function reportShell(title, monthLabel, tableHTML){
         <h1 style="color:#0f766e; margin:0 0 4px; font-size:20px">${settings.club||'باشگاه ورزشی'}</h1>
         <h2 style="margin:0; font-size:15px">${title} — ${monthLabel}</h2>
       </div>
-      <div style="font-size:11px; color:#6b7280; text-align:left">تاریخ گزارش<br><b style="color:#111827">${jStr(todayJ())}</b></div>
+      <div style="font-size:11px; color:#6b7280; text-align:left">تاریخ<br><b style="color:#111827">${jStr(todayJ())}</b></div>
     </div>
     <style>
       table{width:100%; border-collapse:collapse; font-size:11px;}
@@ -1694,13 +1835,10 @@ function reportShell(title, monthLabel, tableHTML){
       tfoot td{background:#f3f4f6; font-weight:700; padding:8px;}
     </style>
     ${tableHTML}
-    <div style="margin-top:14px; font-size:10px; color:#9ca3af; text-align:center">تولید شده توسط برنامه منشی باشگاه</div>
+    <div style="margin-top:14px; font-size:10px; color:#9ca3af; text-align:center">منشی باشگاه</div>
   </div>`;
 }
 
-/* =========================================================
-   PDF export
-   ========================================================= */
 async function renderToCanvas(html){
   const c=document.createElement('div');
   c.style.cssText='position:fixed;left:-99999px;top:0;';
@@ -1712,7 +1850,7 @@ async function renderToCanvas(html){
   return canvas;
 }
 async function makePDF(html, filename){
-  if(!window.jspdf || !window.html2canvas){ toast('کتابخانه PDF نیاز به اینترنت (بار اول) دارد','error'); return null; }
+  if(!window.jspdf || !window.html2canvas){ toast('نیاز به اینترنت (بار اول)','error'); return null; }
   showLoading(true);
   try{
     const canvas=await renderToCanvas(html);
@@ -1728,13 +1866,10 @@ async function makePDF(html, filename){
   }catch(e){ toast('خطا: '+e.message,'error'); return null; }
   finally{ showLoading(false); }
 }
-async function exportTuitionPDF(){ await makePDF(buildTuitionHTML(reportMonthKey), `گزارش-شهریه-${reportMonthKey}.pdf`); toast('PDF ذخیره شد','success'); }
-async function exportSalaryPDF(){ await makePDF(buildSalaryHTML(reportMonthKey), `گزارش-حقوق-${reportMonthKey}.pdf`); toast('PDF ذخیره شد','success'); }
-async function exportAttPDF(){ await makePDF(buildAttHTML(reportMonthKey), `گزارش-حضور-${reportMonthKey}.pdf`); toast('PDF ذخیره شد','success'); }
+async function exportTuitionPDF(){ await makePDF(buildTuitionHTML(reportMonthKey), `گزارش-شهریه-${reportMonthKey}.pdf`); toast('ذخیره شد','success'); }
+async function exportSalaryPDF(){ await makePDF(buildSalaryHTML(reportMonthKey), `گزارش-حقوق-${reportMonthKey}.pdf`); toast('ذخیره شد','success'); }
+async function exportAttPDF(){ await makePDF(buildAttHTML(reportMonthKey), `گزارش-حضور-${reportMonthKey}.pdf`); toast('ذخیره شد','success'); }
 
-/* =========================================================
-   Excel export
-   ========================================================= */
 function downloadCSV(name, rows){
   const BOM='\uFEFF';
   const csv=BOM+rows.map(r=>r.map(c=>{
@@ -1750,29 +1885,23 @@ function downloadCSV(name, rows){
   URL.revokeObjectURL(url);
 }
 function exportTuitionExcel(){
-  const ml=mkLabel(reportMonthKey);
   const rows=[
-    [`${settings.club||'باشگاه ورزشی'} — گزارش شهریه`],
-    [`ماه: ${ml}`,`تاریخ: ${jStr(todayJ())}`],[],
-    ['#','نام','کلاس‌ها','شهریه','تخفیف','پرداختی','تاریخ پرداخت','تماس']
+    [`${settings.club||'باشگاه'} — شهریه`],
+    [`ماه: ${mkLabel(reportMonthKey)}`],[],
+    ['#','نام','کلاس‌ها','شهریه','تخفیف','پرداختی','تاریخ','تماس']
   ];
   members.forEach((m,i)=>{
-    const mcs=memberClasses(m);
     const p=payments.find(x=>x.memberId===m.id && x.month===reportMonthKey);
-    rows.push([i+1,`${m.first} ${m.last}`,mcs.map(c=>c.sport).join(' + ')||'—',memberMonthlyFee(m),p?p.discount||0:0,p?p.amount:0,p&&p.payDateJalali?p.payDateJalali:'—',m.phone||'—']);
+    rows.push([i+1,`${m.first} ${m.last}`,memberClasses(m).map(c=>c.sport).join(' + ')||'—',memberMonthlyFee(m),p?p.discount||0:0,p?p.amount:0,p&&p.payDateJalali?p.payDateJalali:'—',m.phone||'—']);
   });
-  const tf=members.reduce((s,m)=>s+memberMonthlyFee(m),0);
-  const tp=payments.filter(p=>p.month===reportMonthKey).reduce((s,p)=>s+Number(p.amount||0),0);
-  rows.push([],[``,``,``,'جمع',tf,'',tp,``]);
-  downloadCSV(`گزارش-شهریه-${reportMonthKey}.csv`,rows);
-  toast('Excel ذخیره شد','success');
+  downloadCSV(`شهریه-${reportMonthKey}.csv`,rows);
+  toast('ذخیره شد','success');
 }
 function exportSalaryExcel(){
-  const ml=mkLabel(reportMonthKey);
   const rows=[
-    [`${settings.club||'باشگاه ورزشی'} — گزارش حقوق`],
-    [`ماه: ${ml}`,`تاریخ: ${jStr(todayJ())}`],[],
-    ['#','مربی','تعداد کلاس','رشته‌ها','کل شاگرد','جمع درآمد','درصد','سهم','ثابت','کل']
+    [`${settings.club||'باشگاه'} — حقوق`],
+    [`ماه: ${mkLabel(reportMonthKey)}`],[],
+    ['#','مربی','کلاس','رشته','شاگرد','درآمد','درصد','سهم','ثابت','کل']
   ];
   let tot=0;
   coaches.forEach((c,i)=>{
@@ -1784,56 +1913,36 @@ function exportSalaryExcel(){
     rows.push([i+1,`${c.first} ${c.last}`,myClasses.length,myClasses.map(cl=>cl.sport).join(' + ')||'—',totalStudents,totalIncome,c.rate,pc,c.fixed,sal]);
   });
   rows.push([],['','','','','','','','','جمع',tot]);
-  downloadCSV(`گزارش-حقوق-${reportMonthKey}.csv`,rows);
-  toast('Excel ذخیره شد','success');
+  downloadCSV(`حقوق-${reportMonthKey}.csv`,rows);
+  toast('ذخیره شد','success');
 }
 function exportAttExcel(){
-  const ml=mkLabel(reportMonthKey);
   const rows=[
-    [`${settings.club||'باشگاه ورزشی'} — گزارش حضور و غیاب`],
-    [`ماه: ${ml}`,`تاریخ: ${jStr(todayJ())}`],[],
-    ['#','نام','رشته','مربی','روزها','جلسات','حاضر','تاخیر','غایب موجه','درصد']
+    [`${settings.club||'باشگاه'} — حضور و غیاب`],
+    [`ماه: ${mkLabel(reportMonthKey)}`],[],
+    ['#','نام','رشته','مربی','روزها','حاضر','تاخیر','غایب','درصد']
   ];
   let idx=0;
   classes.forEach(c=>{
-    const ses=[];
-    Object.keys(attendance).forEach(a=>{
-      if(a.startsWith(c.id+'|')){
-        const dp=a.split('|')[1];
-        if(dp.startsWith(reportMonthKey) && attendance[a] && Object.keys(attendance[a]).length>0) ses.push(dp);
-      }
-    });
     const classMembers=members.filter(m=>(m.enrollments||[]).includes(c.id));
     const co=getCoach(c.coachId);
     const sorted=[...classMembers].sort((a,b)=>(a.last||'').localeCompare(b.last||'','fa'));
     sorted.forEach(m=>{
       idx++;
-      let present=0, late=0, absent=0;
-      ses.forEach(d=>{
-        const ak=`${c.id}|${d}`;
-        const st = getMemberStatusForDay(ak, m.id);
-        if(st==='present') present++;
-        else if(st==='late') late++;
-        else if(st==='absent') absent++;
-      });
-      const tot=present+late+absent;
-      const pct=tot?Math.round((present/tot)*100):0;
-      rows.push([idx,`${m.first} ${m.last}`,c.sport,co?`${co.first} ${co.last}`:'—',daysLabel(c.days),ses.length,present,late,absent,pct+'%']);
+      const s = memberClassMonthStats(m.id, c.id, reportMonthKey);
+      rows.push([idx,`${m.first} ${m.last}`,c.sport,co?`${co.first} ${co.last}`:'—',daysLabel(c.days),s.present,s.late,s.absent,s.pct+'%']);
     });
   });
-  downloadCSV(`گزارش-حضور-${reportMonthKey}.csv`,rows);
-  toast('Excel ذخیره شد','success');
+  downloadCSV(`حضور-${reportMonthKey}.csv`,rows);
+  toast('ذخیره شد','success');
 }
 
-/* =========================================================
-   Send PDF to Telegram
-   ========================================================= */
 async function sendPDFToTG(type){
-  if(!settings.token || !settings.chat){ toast('ابتدا تنظیمات را کامل کنید','error'); openSettings(); return; }
+  if(!settings.token || !settings.chat){ toast('تنظیمات را کامل کنید','error'); openSettings(); return; }
   let html, filename, caption;
-  if(type==='tuition'){ html=buildTuitionHTML(reportMonthKey); filename=`tuition-${reportMonthKey}.pdf`; caption=`💵 گزارش شهریه — ${mkLabel(reportMonthKey)}`; }
-  else if(type==='salary'){ html=buildSalaryHTML(reportMonthKey); filename=`salary-${reportMonthKey}.pdf`; caption=`🧑‍🏫 گزارش حقوق مربیان — ${mkLabel(reportMonthKey)}`; }
-  else { html=buildAttHTML(reportMonthKey); filename=`attendance-${reportMonthKey}.pdf`; caption=`📋 گزارش حضور و غیاب — ${mkLabel(reportMonthKey)}`; }
+  if(type==='tuition'){ html=buildTuitionHTML(reportMonthKey); filename=`tuition-${reportMonthKey}.pdf`; caption=`💵 شهریه ${mkLabel(reportMonthKey)}`; }
+  else if(type==='salary'){ html=buildSalaryHTML(reportMonthKey); filename=`salary-${reportMonthKey}.pdf`; caption=`🧑‍🏫 حقوق ${mkLabel(reportMonthKey)}`; }
+  else { html=buildAttHTML(reportMonthKey); filename=`attendance-${reportMonthKey}.pdf`; caption=`📋 حضور ${mkLabel(reportMonthKey)}`; }
   showLoading(true);
   try{
     const canvas=await renderToCanvas(html);
@@ -1846,7 +1955,7 @@ async function sendPDFToTG(type){
     while(left>0){ pos=left-h; pdf.addPage(); pdf.addImage(img,'JPEG',0,pos,w,h); left-=ph; }
     const blob=pdf.output('blob');
     await sendDocumentToTG(blob, filename, caption + `\n${settings.club||''}`);
-    toast('✅ PDF به تلگرام ارسال شد','success');
+    toast('✅ ارسال شد','success');
   }catch(e){ toast('خطا: '+e.message,'error'); }
   finally{ showLoading(false); }
 }
@@ -1857,62 +1966,38 @@ async function sendDocumentToTG(blob, filename, caption){
   fd.append('caption', caption);
   const res=await fetch(`https://api.telegram.org/bot${settings.token}/sendDocument`,{method:'POST',body:fd});
   const data=await res.json();
-  if(!data.ok) throw new Error(data.description||'خطا در ارسال');
+  if(!data.ok) throw new Error(data.description||'?');
   return data;
 }
 
-/* =========================================================
-   Text reports to Telegram
-   ========================================================= */
 async function sendReportToTelegram(){
-  if(!settings.token || !settings.chat){ toast('ابتدا تنظیمات را کامل کنید','error'); openSettings(); return; }
+  if(!settings.token || !settings.chat){ toast('تنظیمات را کامل کنید','error'); openSettings(); return; }
   const mk=currentMK(); const ml=mkLabel(mk);
   const paid=payments.filter(p=>p.month===mk).reduce((s,p)=>s+Number(p.amount||0),0);
   const due=members.reduce((s,m)=>s+memberMonthlyFee(m),0);
-  let msg=`📊 <b>گزارش ماهانه باشگاه</b>\n<b>${settings.club||'باشگاه ورزشی'}</b>\n📅 ماه: <b>${ml}</b>\n━━━━━━━━━━━━━━\n\n`;
-  msg+=`<b>👥 اعضا (${toFa(members.length)} نفر):</b>\n`;
+  let msg=`📊 <b>گزارش ${ml}</b>\n<b>${settings.club||''}</b>\n━━━━━━━━━━━━━━\n`;
   members.forEach((m,i)=>{
-    const mcs=memberClasses(m);
     const p=payments.find(x=>x.memberId===m.id && x.month===mk);
-    msg+=`${toFa(i+1)}. <b>${m.first} ${m.last}</b> — ${toFa(mcs.length)} کلاس • ${fmt(memberMonthlyFee(m))} ت ${p?'✅ '+p.payDateJalali:'❌'}\n`;
-  });
-  msg+=`\n<b>🧑‍🏫 مربیان:</b>\n`;
-  coaches.forEach((c,i)=>{
-    const myClasses = classes.filter(cl=>cl.coachId===c.id).length;
-    msg+=`${toFa(i+1)}. <b>${c.first} ${c.last}</b> — ${toFa(myClasses)} کلاس • ${fmt(coachMonthlySalary(c))} ت\n`;
+    msg+=`${toFa(i+1)}. ${m.first} ${m.last} — ${fmt(memberMonthlyFee(m))} ت ${p?'✅ '+p.payDateJalali:'❌'}\n`;
   });
   const totSal=coaches.reduce((s,c)=>s+coachMonthlySalary(c),0);
-  msg+=`\n💵 <b>خلاصه:</b>\n• شهریه: ${fmt(due)} ت\n• دریافتی: ${fmt(paid)} ت\n• حقوق: ${fmt(totSal)} ت\n• سود: ${fmt(paid-totSal)} ت`;
+  msg+=`\n💵 شهریه: ${fmt(due)} | دریافتی: ${fmt(paid)} | حقوق: ${fmt(totSal)} | سود: ${fmt(paid-totSal)}`;
   await sendTextTG(msg);
-  toast('✅ ارسال شد','success');
+  toast('ارسال شد','success');
 }
 async function sendAttTG(classId, mk){
   if(!settings.token || !settings.chat){ toast('تنظیمات را کامل کنید','error'); openSettings(); return; }
   const c=getClass(classId); if(!c) return;
-  const ml=mkLabel(mk);
   const co=getCoach(c.coachId);
-  let msg=`📋 <b>گزارش حضور و غیاب</b>\n<b>${settings.club||'باشگاه ورزشی'}</b>\n📅 ${ml}\n🏅 ${c.sport} • 🧑‍🏫 ${co?co.first+' '+co.last:'—'}\n📅 ${daysLabel(c.days)} • 🕐 ${c.start}-${c.end}\n━━━━━━━━━━━━━━\n\n`;
-  const ses=[];
-  Object.keys(attendance).forEach(a=>{
-    if(a.startsWith(classId+'|')){
-      const dp=a.split('|')[1];
-      if(dp.startsWith(mk) && attendance[a] && Object.keys(attendance[a]).length>0) ses.push(dp);
-    }
-  });
-  msg+=`📊 جلسات: <b>${toFa(ses.length)}</b>\n\n`;
-  const classMembers=members.filter(m=>(m.enrollments||[]).includes(classId));
-  const sorted=[...classMembers].sort((a,b)=>(a.last||'').localeCompare(b.last||'','fa'));
-  sorted.forEach((m,i)=>{
-    let p=0,l=0,ab=0;
-    ses.forEach(d=>{
-      const st = getMemberStatusForDay(`${classId}|${d}`, m.id);
-      if(st==='present') p++; else if(st==='late') l++; else if(st==='absent') ab++;
-    });
-    const tot=p+l+ab; const pct=tot?Math.round(p/tot*100):0;
-    msg+=`${toFa(i+1)}. <b>${m.first} ${m.last}</b> — ✅${toFa(p)} ⏰${toFa(l)} ❌${toFa(ab)} (${toFa(pct)}%)\n`;
+  let msg=`📋 <b>حضور ${mkLabel(mk)}</b>\n🏅 ${c.sport} — ${co?co.first+' '+co.last:'—'}\n${daysLabel(c.days)}\n━━━━━━━━━━━━━━\n`;
+  const classMembers=members.filter(m=>(m.enrollments||[]).includes(classId))
+    .sort((a,b)=>(a.last||'').localeCompare(b.last||'','fa'));
+  classMembers.forEach((m,i)=>{
+    const s = memberClassMonthStats(m.id, classId, mk);
+    msg+=`${toFa(i+1)}. ${m.first} ${m.last} — ✅${toFa(s.present)} ⏰${toFa(s.late)} ❌${toFa(s.absent)} (${toFa(s.pct)}%)\n`;
   });
   await sendTextTG(msg);
-  toast('✅ ارسال شد','success');
+  toast('ارسال شد','success');
 }
 async function sendTextTG(text){
   const url=`https://api.telegram.org/bot${settings.token}/sendMessage`;
@@ -1934,7 +2019,7 @@ function splitMsg(t, max){
 }
 
 /* =========================================================
-   Settings / Backup / Reset
+   Settings / Backup
    ========================================================= */
 function openSettings(){
   document.getElementById('setToken').value=settings.token||'';
@@ -1947,59 +2032,44 @@ function openSettings(){
 function renderBackupStatus(){
   const el = document.getElementById('backupStatus');
   if(!el) return;
-  if(!lastBackupTs){
-    el.innerHTML = '⚠️ هنوز پشتیبانی نگرفته‌اید.';
-  } else {
-    const d = new Date(lastBackupTs);
-    const j = g2j(d.getFullYear(), d.getMonth()+1, d.getDate());
-    const hh = String(d.getHours()).padStart(2,'0');
-    const mm = String(d.getMinutes()).padStart(2,'0');
-    el.innerHTML = `📅 آخرین پشتیبان: <b>${jStr(j)} — ${toFa(hh)}:${toFa(mm)}</b>`;
-  }
+  if(!lastBackupTs){ el.innerHTML = '⚠️ هنوز پشتیبانی نگرفته‌اید'; return; }
+  const d = new Date(lastBackupTs);
+  const j = g2j(d.getFullYear(), d.getMonth()+1, d.getDate());
+  const hh = String(d.getHours()).padStart(2,'0');
+  const mm = String(d.getMinutes()).padStart(2,'0');
+  el.innerHTML = `📅 آخرین پشتیبان: <b>${jStr(j)} — ${toFa(hh)}:${toFa(mm)}</b>`;
 }
 function saveSettings(){
   settings={token:val('setToken').trim(),chat:val('setChat').trim(),club:val('setClub').trim()};
   save(LS.settings,settings); closeModal('modalSettings'); toast('✅ ذخیره شد','success');
 }
 function getBackupData(){
-  return {
-    members, coaches, classes, payments, attendance, settings, sports,
-    version:3, exportedAt:new Date().toISOString(),
-    exportedAtJalali: jStr(todayJ())
-  };
+  return { members, coaches, classes, payments, attendance, settings, sports,
+    version:3, exportedAt:new Date().toISOString(), exportedAtJalali: jStr(todayJ()) };
 }
 function exportBackup(){
-  const data = getBackupData();
-  const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+  const blob=new Blob([JSON.stringify(getBackupData(),null,2)],{type:'application/json'});
   const url=URL.createObjectURL(blob);
   const a=document.createElement('a');
   a.href=url; a.download=`backup-club-${currentMK()}.json`;
   document.body.appendChild(a); a.click(); document.body.removeChild(a);
   URL.revokeObjectURL(url);
-  lastBackupTs = Date.now();
-  save(LS.lastBackup, lastBackupTs);
-  renderBackupStatus();
+  lastBackupTs = Date.now(); save(LS.lastBackup, lastBackupTs); renderBackupStatus();
   toast('✅ پشتیبان دانلود شد','success');
 }
 async function sendBackupToTelegram(){
-  if(!settings.token || !settings.chat){ toast('ابتدا توکن و chat_id را در تنظیمات وارد کنید','error'); return; }
-  const data = getBackupData();
-  const json = JSON.stringify(data, null, 2);
-  const blob = new Blob([json], {type:'application/json'});
-  const filename = `backup-club-${currentMK()}.json`;
+  if(!settings.token || !settings.chat){ toast('توکن و chat_id را وارد کنید','error'); return; }
+  const blob = new Blob([JSON.stringify(getBackupData(),null,2)], {type:'application/json'});
   showLoading(true);
   try{
-    await sendDocumentToTG(blob, filename, `💾 پشتیبان برنامه منشی باشگاه\n📅 ${jStr(todayJ())}\n${settings.club||''}`);
-    lastBackupTs = Date.now();
-    save(LS.lastBackup, lastBackupTs);
-    renderBackupStatus();
-    toast('✅ پشتیبان به تلگرام ارسال شد','success');
+    await sendDocumentToTG(blob, `backup-club-${currentMK()}.json`, `💾 پشتیبان\n📅 ${jStr(todayJ())}\n${settings.club||''}`);
+    lastBackupTs = Date.now(); save(LS.lastBackup, lastBackupTs); renderBackupStatus();
+    toast('✅ ارسال شد','success');
   }catch(e){ toast('خطا: '+e.message,'error'); }
   finally{ showLoading(false); }
 }
 async function copyBackupToClipboard(){
-  const data = getBackupData();
-  const json = JSON.stringify(data);
+  const json = JSON.stringify(getBackupData());
   try{
     if(navigator.clipboard && navigator.clipboard.writeText){
       await navigator.clipboard.writeText(json);
@@ -2007,13 +2077,10 @@ async function copyBackupToClipboard(){
       const ta = document.createElement('textarea');
       ta.value = json; ta.style.position='fixed'; ta.style.left='-9999px';
       document.body.appendChild(ta); ta.select();
-      document.execCommand('copy');
-      document.body.removeChild(ta);
+      document.execCommand('copy'); document.body.removeChild(ta);
     }
-    lastBackupTs = Date.now();
-    save(LS.lastBackup, lastBackupTs);
-    renderBackupStatus();
-    toast('✅ پشتیبان در کلیپ‌بورد کپی شد','success');
+    lastBackupTs = Date.now(); save(LS.lastBackup, lastBackupTs); renderBackupStatus();
+    toast('✅ کپی شد','success');
   }catch(e){ toast('خطا: '+e.message,'error'); }
 }
 async function pasteBackupFromClipboard(){
@@ -2022,14 +2089,14 @@ async function pasteBackupFromClipboard(){
     if(navigator.clipboard && navigator.clipboard.readText){
       text = await navigator.clipboard.readText();
     } else {
-      text = prompt('متن JSON پشتیبان را اینجا بچسبانید:');
+      text = prompt('متن JSON را بچسبانید:');
     }
-    if(!text){ return; }
+    if(!text) return;
     const d = JSON.parse(text);
-    if(!confirm('داده‌های فعلی با پشتیبان جایگزین شوند؟')) return;
+    if(!confirm('داده‌های فعلی جایگزین شوند؟')) return;
     applyBackupData(d);
     toast('✅ بازیابی شد','success');
-  }catch(e){ toast('خطا: فایل یا متن معتبر نیست','error'); }
+  }catch(e){ toast('متن معتبر نیست','error'); }
 }
 function importBackup(ev){
   const file=ev.target.files[0]; if(!file) return;
@@ -2037,7 +2104,7 @@ function importBackup(ev){
   r.onload=()=>{
     try{
       const d=JSON.parse(r.result);
-      if(!confirm('داده‌های فعلی با پشتیبان جایگزین شوند؟')) return;
+      if(!confirm('داده‌های فعلی جایگزین شوند؟')) return;
       applyBackupData(d);
       toast('✅ بازیابی شد','success');
     }catch(e){ toast('فایل معتبر نیست','error'); }
@@ -2049,7 +2116,6 @@ function applyBackupData(d){
   members=d.members||[]; coaches=d.coaches||[]; classes=d.classes||[];
   payments=d.payments||[]; attendance=d.attendance||{}; settings=d.settings||settings;
   sports=d.sports||[...DEFAULT_SPORTS];
-  // migrate attendance v2 → v3
   Object.keys(attendance).forEach(k=>{
     const dayRec = attendance[k];
     if(!dayRec) return;
@@ -2060,23 +2126,20 @@ function applyBackupData(d){
   save(LS.members,members); save(LS.coaches,coaches); save(LS.classes,classes);
   save(LS.payments,payments); save(LS.attendance,attendance); save(LS.settings,settings);
   save(LS.sports,sports);
-  closeModal('modalSettings');
-  render();
+  closeModal('modalSettings'); render();
 }
 function resetAll(){
   if(!confirm('همه داده‌ها حذف شوند؟')) return;
-  if(!confirm('مطمئن هستید؟ یک بار دیگر تأیید کنید.')) return;
+  if(!confirm('مطمئن هستید؟')) return;
   Object.values(LS).forEach(k=>localStorage.removeItem(k));
   members=[]; coaches=[]; classes=[]; payments=[]; attendance={};
   sports=[...DEFAULT_SPORTS]; lastBackupTs=0;
   settings={token:'',chat:'',club:'باشگاه ورزشی'};
   save(LS.sports, sports);
-  closeModal('modalSettings'); switchTab('home'); toast('همه داده‌ها پاک شد','success');
+  closeModal('modalSettings'); switchTab('home'); toast('پاک شد','success');
 }
 
-/* =========================================================
-   Init
-   ========================================================= */
+/* Init */
 document.querySelectorAll('.modal-back').forEach(mb=>{
   mb.addEventListener('click', e=>{ if(e.target===mb) mb.classList.remove('show'); });
 });
