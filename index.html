@@ -1068,7 +1068,7 @@ function renderMemberClassPicker(){
         <div class="chk">✓</div>
         <div class="info">
           <div class="name">🏅 ${c.sport} — 🧑‍🏫 ${co?co.first+' '+co.last:'—'}</div>
-          <div class="sub">${daysLabel(c.days)} • <span class="money">${fmt(c.fee)}</span> ت</div>
+          <div class="sub">📅 ${daysLabel(c.days)} • 🕐 ${c.start}-${c.end} • <span class="money">${fmt(c.fee)}</span> ت</div>
         </div>
       </div>`;
     }).join('');
