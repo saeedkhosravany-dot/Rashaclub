@@ -140,7 +140,7 @@ nav.bottom button span.ic{font-size:18px}
 .modal h3{margin:0 0 4px; font-size:17px; display:flex; align-items:center; gap:8px}
 .modal .drag-handle{width:44px; height:4px; background:var(--border); border-radius:4px; margin:0 auto 12px;}
 .hint{font-size:11px; color:var(--muted); margin-top:6px; line-height:1.7}
-.divider{height:1px; background:var(--border); margin:14px 0}
+.divider{height:1px; background:var(--border); margin:14px 0;}
 
 .class-select-list{
   max-height:280px; overflow-y:auto; border:1.5px solid var(--border);
@@ -379,10 +379,8 @@ nav.bottom button span.ic{font-size:18px}
   .pay-chips{grid-template-columns:repeat(4, 1fr)}
 }
 
-/* ✅ گروه‌بندی کلاس */
-.class-group{
-  margin-bottom:16px;
-}
+/* گروه‌بندی کلاس */
+.class-group{margin-bottom:16px;}
 .class-group-header{
   background:linear-gradient(135deg,var(--primary),var(--primary-d));
   color:#fff; border-radius:12px; padding:12px 14px; margin-bottom:10px;
@@ -396,6 +394,13 @@ nav.bottom button span.ic{font-size:18px}
 .class-group-header .count{
   background:rgba(255,255,255,.25); padding:6px 12px; border-radius:10px;
   font-size:13px; font-weight:700; flex-shrink:0;
+}
+
+/* ✅ نوع پرداخت */
+.paytype-badge{
+  display:inline-flex; align-items:center; gap:3px; padding:2px 7px;
+  border-radius:6px; font-size:10px; font-weight:600;
+  background:rgba(255,255,255,.4);
 }
 </style>
 </head>
@@ -548,6 +553,16 @@ nav.bottom button span.ic{font-size:18px}
     <input id="payDiscount" type="number" value="0" inputmode="numeric" class="money-input" oninput="calcPayTotal()">
     <label>مبلغ پرداختی</label>
     <input id="payAmount" type="number" inputmode="numeric" class="money-input">
+
+    <!-- ✅ فیلد جدید: نوع پرداخت -->
+    <label>نوع پرداخت</label>
+    <select id="payType">
+      <option value="نقدی">💵 نقدی</option>
+      <option value="کارت‌خوان">💳 کارت‌خوان</option>
+      <option value="کارت به کارت">🔄 کارت به کارت</option>
+      <option value="پرداخت به کارت سنسی">🏦 پرداخت به کارت سنسی</option>
+    </select>
+
     <div style="background:var(--primary-light); padding:10px 12px; border-radius:10px; margin-top:10px">
       <div style="display:flex; justify-content:space-between; font-size:13px">
         <span>تاریخ پرداخت:</span>
@@ -580,6 +595,19 @@ const DEFAULT_SPORTS = [
   'کاراته','تکواندو','ژیمناستیک','یوگا','سایر'
 ];
 
+/* ✅ انواع پرداخت */
+const PAY_TYPES = [
+  {value:'نقدی', label:'نقدی', icon:'💵'},
+  {value:'کارت‌خوان', label:'کارت‌خوان', icon:'💳'},
+  {value:'کارت به کارت', label:'کارت به کارت', icon:'🔄'},
+  {value:'پرداخت به کارت سنسی', label:'پرداخت به کارت سنسی', icon:'🏦'}
+];
+function payTypeInfo(value){
+  const pt = PAY_TYPES.find(p=>p.value===value);
+  if(pt) return pt;
+  return {value:value||'—', label:value||'—', icon:'❓'};
+}
+
 let sports      = load(LS.sports, null) || [...DEFAULT_SPORTS];
 let members     = load(LS.members, []);
 let coaches     = load(LS.coaches, []);
@@ -607,6 +635,113 @@ save(LS.sports, sports);
     });
   });
   if(changed) save(LS.attendance, attendance);
+})();
+
+/* =========================================================
+   Validation Helpers (NEW)
+   ========================================================= */
+function normalizeName(s){ return String(s||'').trim().replace(/\s+/g,' '); }
+function normalizePhone(s){ return String(s||'').replace(/[^\d]/g,''); }
+function isValidPhone(p){
+  const n = normalizePhone(p);
+  if(!n) return true;
+  return /^09\d{9}$/.test(n) || /^9\d{9}$/.test(n) || n.length >= 8;
+}
+function findDuplicateMember(first, last, phone, excludeId){
+  const f = normalizeName(first).toLowerCase();
+  const l = normalizeName(last).toLowerCase();
+  const p = normalizePhone(phone);
+  return members.find(m=>{
+    if(excludeId && m.id === excludeId) return false;
+    const mf = normalizeName(m.first).toLowerCase();
+    const ml = normalizeName(m.last).toLowerCase();
+    const mp = normalizePhone(m.phone);
+    if(mf === f && ml === l){
+      if(p && mp && p === mp) return true;
+      if(!p && !mp) return true;
+    }
+    return false;
+  });
+}
+function hasIncompleteInfo(m){
+  const f = normalizeName(m.first);
+  const l = normalizeName(m.last);
+  const enroll = (m.enrollments||[]).filter(cid=>getClass(cid));
+  return !f || !l || enroll.length === 0;
+}
+
+/* =========================================================
+   🧹 پاکسازی خودکار داده‌های اضافی/ناقص (NEW)
+   ========================================================= */
+(function cleanupData(){
+  let report = { removedMembers: [], removedPayments: 0, removedAttendance: 0, fixedEnrollments: 0 };
+
+  // ۱) حذف اعضای کاملاً ناقص (بدون نام یا بدون نام خانوادگی)
+  members = members.filter(m=>{
+    const ok = normalizeName(m.first) && normalizeName(m.last);
+    if(!ok) report.removedMembers.push(`${m.first||'?'} ${m.last||'?'}`);
+    return ok;
+  });
+
+  // ۲) حذف اعضای تکراری (نگه‌داشتن قدیمی‌ترین)
+  const seen = new Map();
+  const unique = [];
+  members.forEach(m=>{
+    const key = `${normalizeName(m.first).toLowerCase()}|${normalizeName(m.last).toLowerCase()}|${normalizePhone(m.phone)}`;
+    if(seen.has(key)){
+      const keep = seen.get(key);
+      const newer = (m.createdAt||0) > (keep.createdAt||0) ? m : keep;
+      const older = newer === m ? keep : m;
+      const idx = unique.findIndex(x=>x.id === older.id);
+      if(idx !== -1) unique[idx] = newer;
+      seen.set(key, newer);
+      report.removedMembers.push(`${m.first} ${m.last} (تکراری)`);
+    } else {
+      seen.set(key, m);
+      unique.push(m);
+    }
+  });
+  members = unique;
+
+  // ۳) پاکسازی enrollments از کلاس‌های حذف‌شده
+  members = members.map(m=>{
+    const cleaned = (m.enrollments||[]).filter(cid=>getClass(cid));
+    if(cleaned.length !== (m.enrollments||[]).length) report.fixedEnrollments++;
+    return { ...m, enrollments: cleaned };
+  });
+
+  // ۴) حذف پرداخت‌های یتیم
+  const memberIds = new Set(members.map(m=>m.id));
+  const beforePay = payments.length;
+  payments = payments.filter(p=> memberIds.has(p.memberId));
+  report.removedPayments = beforePay - payments.length;
+
+  // ۵) حذف حضور و غیاب یتیم
+  let attRemoved = 0;
+  Object.keys(attendance).forEach(k=>{
+    const dayRec = attendance[k];
+    if(!dayRec) return;
+    Object.keys(dayRec).forEach(mid=>{
+      if(!memberIds.has(mid)){ delete dayRec[mid]; attRemoved++; }
+    });
+    if(Object.keys(dayRec).length === 0) delete attendance[k];
+  });
+  report.removedAttendance = attRemoved;
+
+  if(report.removedMembers.length || report.removedPayments || report.removedAttendance || report.fixedEnrollments){
+    save(LS.members, members);
+    save(LS.payments, payments);
+    save(LS.attendance, attendance);
+    console.warn('🧹 پاکسازی داده‌ها:', report);
+    setTimeout(()=>{
+      const parts = [];
+      if(report.removedMembers.length) parts.push(`${toFa(report.removedMembers.length)} عضو اضافی/ناقص`);
+      if(report.removedPayments) parts.push(`${toFa(report.removedPayments)} پرداخت یتیم`);
+      if(report.removedAttendance) parts.push(`${toFa(report.removedAttendance)} رکورد حضور یتیم`);
+      if(report.fixedEnrollments) parts.push(`${toFa(report.fixedEnrollments)} کلاس نامعتبر`);
+      if(parts.length) toast(`🧹 پاکسازی: ${parts.join('، ')} حذف/اصلاح شد`, 'success');
+    }, 800);
+  }
 })();
 
 /* =========================================================
@@ -981,14 +1116,25 @@ function renderHome(){
 }
 
 /* =========================================================
-   Members — با گروه‌بندی و فیلتر کلاس
+   Members
    ========================================================= */
 function renderMembers(){
   const coachList = coaches.map(c=>({id:c.id, name:`${c.first} ${c.last}`}));
   const mk = currentMK();
   const now = todayJ();
 
-  // ✅ فیلتر پایه
+  // ✅ هشدار اعضای ناقص (NEW)
+  const incomplete = members.filter(hasIncompleteInfo);
+  const incompleteWarn = incomplete.length ? `
+    <div class="backup-banner" style="background:linear-gradient(135deg,#dc2626,#b91c1c)">
+      <div class="icon">⚠️</div>
+      <div class="text">
+        <b>${toFa(incomplete.length)} عضو اطلاعات ناقص دارند</b><br>
+        (بدون کلاس یا نام ناقص) — لطفاً بررسی و اصلاح کنید
+      </div>
+      <button onclick="memberFilter.paid=''; memberFilter.q=''; memberFilter.coach=''; memberFilter.classId=''; render()">مشاهده</button>
+    </div>` : '';
+
   let baseFiltered = members.filter(m=>{
     const q = memberFilter.q.toLowerCase();
     const matchQ = !q || `${m.first} ${m.last}`.toLowerCase().includes(q) || (m.phone||'').includes(q);
@@ -997,7 +1143,6 @@ function renderMembers(){
     return matchQ && matchPaid;
   });
 
-  // ✅ فیلتر بر اساس کلاس انتخاب‌شده
   if(memberFilter.classId){
     baseFiltered = baseFiltered.filter(m => (m.enrollments||[]).includes(memberFilter.classId));
   } else if(memberFilter.coach){
@@ -1006,17 +1151,12 @@ function renderMembers(){
     }));
   }
 
-  // ✅ اگر کلاس خاص انتخاب شده → لیست ساده
-  // ✅ اگر «همه اعضا» یا «مربی خاص» → گروه‌بندی بر اساس کلاس
   let contentHTML = '';
 
   if(memberFilter.classId){
-    // حالت کلاس خاص
     const cls = getClass(memberFilter.classId);
     contentHTML = renderMembersList(baseFiltered, mk, now, cls ? `${cls.sport} — ${getCoach(cls.coachId)?.first||''} ${getCoach(cls.coachId)?.last||''}` : '');
   } else if(memberFilter.coach){
-    // حالت مربی خاص → گروه‌بندی بر اساس کلاس‌های آن مربی
-    const coach = getCoach(memberFilter.coach);
     const coachClasses = classes.filter(c=>c.coachId===memberFilter.coach);
     if(!coachClasses.length){
       contentHTML = `<div class="card"><div class="empty"><div class="icon">📚</div>این مربی هنوز کلاسی ندارد</div></div>`;
@@ -1031,11 +1171,9 @@ function renderMembers(){
       }
     }
   } else {
-    // حالت «همه اعضا» → گروه‌بندی بر اساس همه کلاس‌ها
     if(!classes.length){
       contentHTML = `<div class="card"><div class="empty"><div class="icon">📚</div>هنوز کلاسی تعریف نشده</div></div>`;
     } else {
-      // مرتب‌سازی کلاس‌ها بر اساس مربی، سپس رشته
       const sortedClasses = [...classes].sort((a,b)=>{
         const ca = getCoach(a.coachId), cb = getCoach(b.coachId);
         const na = ca ? `${ca.last} ${ca.first}` : '';
@@ -1054,14 +1192,12 @@ function renderMembers(){
     }
   }
 
-  // ✅ چیپ‌های فیلتر مربی (فقط وقتی کلاس خاص انتخاب نشده)
   const coachChipsHTML = coaches.length && !memberFilter.classId ? `
     <div class="chips">
       <div class="chip ${!memberFilter.coach?'active':''}" onclick="memberFilter.coach=''; memberFilter.classId=''; render()">همه مربیان</div>
       ${coachList.map(c=>`<div class="chip ${memberFilter.coach===c.id?'active':''}" onclick="memberFilter.coach='${c.id}'; memberFilter.classId=''; render()">${c.name}</div>`).join('')}
     </div>` : '';
 
-  // ✅ چیپ‌های کلاس‌های مربی انتخاب‌شده
   let classChipsHTML = '';
   if(memberFilter.coach && !memberFilter.classId){
     const coachClasses = classes.filter(c=>c.coachId===memberFilter.coach);
@@ -1084,6 +1220,7 @@ function renderMembers(){
   }
 
   return `
+    ${incompleteWarn}
     <div class="card">
       <div style="display:flex; justify-content:space-between; align-items:center">
         <h2 style="margin:0">👥 اعضا (${toFa(baseFiltered.length)}/${toFa(members.length)})</h2>
@@ -1108,7 +1245,6 @@ function renderMembers(){
   `;
 }
 
-/* ✅ نمایش گروه کلاس (هدر + لیست اعضا) */
 function renderClassGroup(cls, clsMembers, mk, now){
   const co = getCoach(cls.coachId);
   return `
@@ -1125,7 +1261,6 @@ function renderClassGroup(cls, clsMembers, mk, now){
   `;
 }
 
-/* ✅ نمایش لیست اعضا (کارت‌های فردی) */
 function renderMembersList(list, mk, now, title, insideGroup){
   if(!list.length){
     return `<div class="card" style="padding:12px"><div class="empty" style="padding:12px">عضوی یافت نشد</div></div>`;
@@ -1133,13 +1268,18 @@ function renderMembersList(list, mk, now, title, insideGroup){
   return list.map(m=>renderMemberCard(m, mk, now, insideGroup)).join('');
 }
 
-/* ✅ کارت یک عضو */
 function renderMemberCard(m, mk, now, insideGroup){
   const paidRec = payments.find(p=>p.memberId===m.id && p.month===mk);
   const isPaid = !!paidRec;
   const mcs = memberClasses(m);
   const fee = memberMonthlyFee(m);
   const stats = memberMonthTotalStats(m.id, mk);
+
+  // ✅ نوع پرداخت
+  const payTypeStr = paidRec && paidRec.payType ? (()=>{
+    const pt = payTypeInfo(paidRec.payType);
+    return `${pt.icon} ${pt.label}`;
+  })() : '';
 
   // چیپ‌های پرداخت ۱۲ ماه
   const payMonths = [];
@@ -1152,8 +1292,9 @@ function renderMemberCard(m, mk, now, insideGroup){
   const payChipsHTML = payMonths.map(pm=>{
     const label = PM[pm.m-1].slice(0,4);
     if(pm.p){
-      return `<div class="pay-chip paid" onclick="openPayModalForMonth('${m.id}','${pm.mk}')" title="${PM[pm.m-1]} — پرداخت‌شده در ${pm.p.payDateJalali||'—'}">
-        ✅ ${label}<br><small>${pm.p.payDateJalali||''}</small>
+      const ptIcon = pm.p.payType ? payTypeInfo(pm.p.payType).icon : '';
+      return `<div class="pay-chip paid" onclick="openPayModalForMonth('${m.id}','${pm.mk}')" title="${PM[pm.m-1]} — پرداخت‌شده در ${pm.p.payDateJalali||'—'}${pm.p.payType?' • '+pm.p.payType:''}">
+        ✅ ${label}${ptIcon?` ${ptIcon}`:''}<br><small>${pm.p.payDateJalali||''}</small>
       </div>`;
     } else if(pm.isCurrent){
       return `<div class="pay-chip current-unpaid" onclick="openPayModalForMonth('${m.id}','${pm.mk}')" title="${PM[pm.m-1]} — پرداخت‌نشده">
@@ -1177,6 +1318,7 @@ function renderMemberCard(m, mk, now, insideGroup){
         💰 شهریه: <b class="money" style="color:var(--primary)">${fmt(fee)} ت</b>
         ${paidRec && paidRec.discount ? `<br>🎁 تخفیف: <span class="money">${fmt(paidRec.discount)}</span> ت` : ''}
         ${isPaid && paidRec.payDateJalali ? `<br>📅 تاریخ پرداخت: <b>${paidRec.payDateJalali}</b>` : ''}
+        ${payTypeStr ? `<br>💳 نوع پرداخت: <span class="paytype-badge" style="background:var(--primary-light); color:var(--primary); padding:2px 7px; border-radius:6px; font-size:10px">${payTypeStr}</span>` : ''}
         <br>📊 سابقه این ماه: 
         <span class="badge badge-green">${toFa(stats.present)} حاضر</span>
         <span class="badge badge-warn">${toFa(stats.late)} تاخیر</span>
@@ -1276,13 +1418,56 @@ function toggleEnroll(cid){
   else tempEnrollments.push(cid);
   renderMemberClassPicker();
 }
+/* ✅ saveMember اصلاح‌شده (NEW) */
 function saveMember(){
-  const id=document.getElementById('memberId').value;
-  const data={ first:val('mFirst').trim(), last:val('mLast').trim(), phone:val('mPhone').trim(), enrollments:[...tempEnrollments] };
-  if(!data.first||!data.last){ toast('نام الزامی است','error'); return; }
-  if(id){ const i=members.findIndex(m=>m.id===id); members[i]={...members[i],...data}; }
-  else members.push({id:crypto.randomUUID(),...data,createdAt:Date.now()});
-  save(LS.members,members); closeModal('modalMember'); render(); toast('✅ ذخیره شد','success');
+  const id = document.getElementById('memberId').value;
+  const first = normalizeName(val('mFirst'));
+  const last  = normalizeName(val('mLast'));
+  const phone = normalizePhone(val('mPhone'));
+
+  if(!first || !last){
+    toast('نام و نام خانوادگی الزامی است','error');
+    return;
+  }
+  if(phone && !isValidPhone(phone)){
+    toast('شماره تماس معتبر نیست (مثلاً 09123456789)','error');
+    return;
+  }
+  const validEnrollments = [...new Set(tempEnrollments)].filter(cid=>getClass(cid));
+  if(validEnrollments.length === 0){
+    toast('حداقل یک کلاس برای عضو انتخاب کنید','error');
+    return;
+  }
+  const dup = findDuplicateMember(first, last, phone, id);
+  if(dup){
+    const msg = `عضو «${dup.first} ${dup.last}»${dup.phone?` با شماره ${dup.phone}`:''} قبلاً ثبت شده است.`;
+    toast(msg + ' — از ثبت تکراری جلوگیری شد','error');
+    return;
+  }
+  const now = Date.now();
+  if(!id && saveMember._lastClick && (now - saveMember._lastClick) < 1200){
+    toast('لطفاً صبر کنید...','error');
+    return;
+  }
+  saveMember._lastClick = now;
+
+  const data = { first, last, phone, enrollments: validEnrollments };
+
+  if(id){
+    const i = members.findIndex(m=>m.id===id);
+    if(i === -1){ toast('عضو یافت نشد','error'); return; }
+    members[i] = { ...members[i], ...data };
+  } else {
+    members.push({
+      id: crypto.randomUUID(),
+      ...data,
+      createdAt: now
+    });
+  }
+  save(LS.members, members);
+  closeModal('modalMember');
+  render();
+  toast('✅ ذخیره شد','success');
 }
 function editMember(id){ openMemberModal(id); }
 function deleteMember(id){
@@ -1779,6 +1964,21 @@ function renderFinance(){
   const totalSal=salaries.reduce((s,x)=>s+x.salary,0);
   const profit=paid-totalSal;
   const profitColor = profit>=0?'var(--success)':'var(--danger)';
+
+  const byType = {};
+  PAY_TYPES.forEach(pt=>{ byType[pt.value] = 0; });
+  payments.filter(p=>p.month===mk).forEach(p=>{
+    const pt = p.payType || 'نامشخص';
+    byType[pt] = (byType[pt]||0) + Number(p.amount||0);
+  });
+  const byTypeHTML = PAY_TYPES.map(pt=>{
+    const amt = byType[pt.value]||0;
+    if(amt===0) return '';
+    return `<div style="display:flex; justify-content:space-between; padding:6px 10px; background:var(--bg); border-radius:8px; font-size:12px">
+      <span>${pt.icon} ${pt.label}</span><b class="money">${fmt(amt)} ت</b>
+    </div>`;
+  }).join('');
+
   return `
     <div class="card">
       <h2>💰 مالی ${ml}</h2>
@@ -1797,6 +1997,13 @@ function renderFinance(){
         </div>
       </div>
     </div>
+    ${byTypeHTML ? `
+    <div class="card">
+      <h2>💳 تفکیک بر اساس نوع پرداخت</h2>
+      <div style="display:grid; gap:6px">
+        ${byTypeHTML}
+      </div>
+    </div>` : ''}
     <div class="card">
       <h2>🧑‍🏫 حقوق مربیان</h2>
       ${salaries.length ? salaries.map(x=>`
@@ -1831,6 +2038,7 @@ function openPayModal(mid){
   amtEl.value = fmtRaw(base);
   amtEl.dataset.raw = base;
   document.getElementById('payDateDisplay').textContent = jStr(todayJ());
+  document.getElementById('payType').value = 'نقدی';
   document.getElementById('modalPay').classList.add('show');
   setTimeout(attachMoneyInputs, 50);
 }
@@ -1858,6 +2066,7 @@ function openPayModalForMonth(mid, mk){
   amtEl.dataset.raw = amtVal;
   document.getElementById('payDateDisplay').textContent = 
     existing && existing.payDateJalali ? existing.payDateJalali : jStr(todayJ());
+  document.getElementById('payType').value = existing && existing.payType ? existing.payType : 'نقدی';
   document.getElementById('modalPay').classList.add('show');
   setTimeout(attachMoneyInputs, 50);
 }
@@ -1879,9 +2088,11 @@ function savePayment(){
   const amtEl = document.getElementById('payAmount');
   const amount = amtEl.dataset.raw !== undefined ? Number(amtEl.dataset.raw||0) : parseMoney(amtEl.value);
   if(!amount && !discount){ toast('مبلغ را وارد کنید','error'); return; }
+  const payType = document.getElementById('payType').value;
   payments=payments.filter(p=>!(p.memberId===mid && p.month===month));
   payments.push({
     id:crypto.randomUUID(), memberId:mid, month, amount, discount,
+    payType: payType,
     payDateJalali: jStr(todayJ()), payDateTs: Date.now(),
     baseAmount: memberMonthlyFee(getMember(mid) || {enrollments:[]})
   });
@@ -1951,6 +2162,7 @@ function buildTuitionHTML(mk){
     const mcs=memberClasses(m);
     const fee=memberMonthlyFee(m);
     const p=payments.find(x=>x.memberId===m.id && x.month===mk);
+    const pt = p && p.payType ? payTypeInfo(p.payType) : null;
     rows+=`<tr>
       <td>${toFa(i+1)}</td><td>${m.first} ${m.last}</td>
       <td style="font-size:10px">${mcs.map(c=>c.sport).join(' + ')||'—'}</td>
@@ -1958,402 +2170,441 @@ function buildTuitionHTML(mk){
       <td>${p && p.discount?fmt(p.discount):'—'}</td>
       <td>${p?fmt(p.amount):'۰'}</td>
       <td>${p && p.payDateJalali ? p.payDateJalali : '—'}</td>
+      <td>${pt ? pt.icon+' '+pt.label : '—'}</td>
     </tr>`;
   });
-  if(!rows) rows='<tr><td colspan="7" style="padding:16px;text-align:center">داده‌ای نیست</td></tr>';
+  if(!rows) rows='<tr><td colspan="8" style="padding:16px;text-align:center">داده‌ای نیست</td></tr>';
   const totalFee=members.reduce((s,m)=>s+memberMonthlyFee(m),0);
   const totalPaid=payments.filter(p=>p.month===mk).reduce((s,p)=>s+Number(p.amount||0),0);
   return reportShell('گزارش شهریه‌ها', ml, `
     <table><thead><tr>
       <th>#</th><th>نام</th><th>کلاس‌ها</th><th>شهریه (ت)</th>
-      <th>تخفیف (ت)</th><th>پرداختی (ت)</th><th>تاریخ پرداخت</th>
+      <th>تخفیف (ت)</th><th>پرداختی (ت)</th><th>تاریخ پرداخت</th><th>نوع پرداخت</th>
     </tr></thead>
     <tbody>${rows}</tbody>
     <tfoot><tr><td colspan="3" style="text-align:left">جمع</td>
-      <td>${fmt(totalFee)}</td><td>—</td><td style="color:#16a34a">${fmt(totalPaid)}</td><td>—</td>
-    </tr></tfoot></table>`);
+      <td>${fmt(totalFee)}</td><td>—</td><td style="color:#16a34a">${fmt(totalPaid)}</td><td>—</td><td>—</td>
+    </tr></tfoot></table>
+  `);
 }
+
 function buildSalaryHTML(mk){
   const ml=mkLabel(mk);
-  let rows=''; let totalSalary=0;
+  let rows='';
   coaches.forEach((c,i)=>{
-    const myClasses = classes.filter(cl=>cl.coachId===c.id);
-    const totalStudents = myClasses.reduce((s,cl)=>s+classMemberCount(cl.id),0);
-    const totalIncome = myClasses.reduce((s,cl)=>s+classMemberCount(cl.id)*Number(cl.fee||0),0);
-    const percentShare = Math.round(totalIncome * (Number(c.rate||0)/100));
-    const sal = percentShare + Number(c.fixed||0);
-    totalSalary += sal;
+    const myClasses = classes.filter(x=>x.coachId===c.id);
+    const salary = coachMonthlySalary(c);
     rows+=`<tr>
       <td>${toFa(i+1)}</td><td>${c.first} ${c.last}</td>
-      <td>${toFa(myClasses.length)}</td><td>${myClasses.map(cl=>cl.sport).join(' + ')||'—'}</td>
-      <td>${toFa(totalStudents)}</td><td>${fmt(totalIncome)}</td>
-      <td>${toFa(c.rate)}%</td><td>${fmt(percentShare)}</td>
-      <td>${fmt(c.fixed)}</td><td><b>${fmt(sal)}</b></td>
+      <td>${toFa(myClasses.length)}</td>
+      <td>${toFa(c.rate)}%</td>
+      <td>${fmt(c.fixed||0)}</td>
+      <td>${fmt(salary)}</td>
     </tr>`;
   });
-  if(!rows) rows='<tr><td colspan="10" style="padding:16px;text-align:center">داده‌ای نیست</td></tr>';
-  return reportShell('گزارش حقوق', ml, `
+  if(!rows) rows='<tr><td colspan="6" style="padding:16px;text-align:center">داده‌ای نیست</td></tr>';
+  const total=coaches.reduce((s,c)=>s+coachMonthlySalary(c),0);
+  return reportShell('گزارش حقوق مربیان', ml, `
     <table><thead><tr>
-      <th>#</th><th>مربی</th><th>کلاس</th><th>رشته</th><th>شاگرد</th>
-      <th>درآمد</th><th>درصد</th><th>سهم</th><th>ثابت</th><th>کل</th>
+      <th>#</th><th>نام مربی</th><th>تعداد کلاس</th><th>درصد</th>
+      <th>حقوق ثابت (ت)</th><th>جمع حقوق (ت)</th>
     </tr></thead>
     <tbody>${rows}</tbody>
-    <tfoot><tr><td colspan="9" style="text-align:left">جمع</td>
-      <td style="color:#0f766e">${fmt(totalSalary)}</td>
-    </tr></tfoot></table>`);
+    <tfoot><tr><td colspan="5" style="text-align:left">جمع کل</td>
+      <td style="color:#16a34a">${fmt(total)}</td>
+    </tr></tfoot></table>
+  `);
 }
+
 function buildAttHTML(mk){
   const ml=mkLabel(mk);
-  let idx=0, rows='';
-  classes.forEach(c=>{
-    const classMembers = members.filter(m=>(m.enrollments||[]).includes(c.id));
-    const co=getCoach(c.coachId);
-    const sorted=[...classMembers].sort((a,b)=>(a.last||'').localeCompare(b.last||'','fa'));
-    sorted.forEach(m=>{
-      idx++;
-      const s = memberClassMonthStats(m.id, c.id, mk);
-      rows+=`<tr>
-        <td>${toFa(idx)}</td><td>${m.first} ${m.last}</td><td>${c.sport}</td>
-        <td>${co?co.first+' '+co.last:'—'}</td><td>${daysLabel(c.days)}</td>
-        <td>${toFa(s.present)}</td><td>${toFa(s.late)}</td>
-        <td>${toFa(s.absent)}</td><td>${toFa(s.pct)}%</td>
-      </tr>`;
-    });
+  let rows='';
+  members.forEach((m,i)=>{
+    const st = memberMonthTotalStats(m.id, mk);
+    rows+=`<tr>
+      <td>${toFa(i+1)}</td><td>${m.first} ${m.last}</td>
+      <td>${toFa(st.present)}</td><td>${toFa(st.late)}</td>
+      <td>${toFa(st.absent)}</td><td>${toFa(st.pct)}%</td>
+    </tr>`;
   });
-  if(!rows) rows='<tr><td colspan="9" style="padding:16px;text-align:center">داده‌ای نیست</td></tr>';
+  if(!rows) rows='<tr><td colspan="6" style="padding:16px;text-align:center">داده‌ای نیست</td></tr>';
   return reportShell('گزارش حضور و غیاب', ml, `
     <table><thead><tr>
-      <th>#</th><th>نام</th><th>رشته</th><th>مربی</th><th>روزها</th>
-      <th>حاضر</th><th>تاخیر</th><th>غایب موجه</th><th>درصد</th>
+      <th>#</th><th>نام عضو</th><th>حاضر</th><th>تاخیر</th>
+      <th>غایب</th><th>درصد حضور</th>
     </tr></thead>
-    <tbody>${rows}</tbody></table>`);
-}
-function reportShell(title, monthLabel, tableHTML){
-  return `<div style="font-family:Vazirmatn,Tahoma,sans-serif; direction:rtl; padding:24px; background:#fff; color:#111827; width:1100px;">
-    <div style="display:flex; justify-content:space-between; align-items:flex-start; border-bottom:3px solid #0f766e; padding-bottom:10px; margin-bottom:14px">
-      <div>
-        <h1 style="color:#0f766e; margin:0 0 4px; font-size:20px">${settings.club||'باشگاه ورزشی'}</h1>
-        <h2 style="margin:0; font-size:15px">${title} — ${monthLabel}</h2>
-      </div>
-      <div style="font-size:11px; color:#6b7280; text-align:left">تاریخ<br><b style="color:#111827">${jStr(todayJ())}</b></div>
-    </div>
-    <style>
-      table{width:100%; border-collapse:collapse; font-size:11px;}
-      th{background:#0f766e; color:#fff; padding:8px; border:1px solid #ccc; font-weight:600; text-align:center;}
-      td{padding:7px 8px; border:1px solid #ddd; text-align:center;}
-      tbody tr:nth-child(even){background:#f9fafb;}
-      tfoot td{background:#f3f4f6; font-weight:700; padding:8px;}
-    </style>
-    ${tableHTML}
-    <div style="margin-top:14px; font-size:10px; color:#9ca3af; text-align:center">منشی باشگاه</div>
-  </div>`;
+    <tbody>${rows}</tbody></table>
+  `);
 }
 
-async function renderToCanvas(html){
-  const c=document.createElement('div');
-  c.style.cssText='position:fixed;left:-99999px;top:0;';
-  c.innerHTML=html;
-  document.body.appendChild(c);
-  await new Promise(r=>setTimeout(r,350));
-  const canvas=await html2canvas(c.firstElementChild,{scale:2,backgroundColor:'#fff',useCORS:true,logging:false});
-  document.body.removeChild(c);
-  return canvas;
-}
-async function makePDF(html, filename){
-  if(!window.jspdf || !window.html2canvas){ toast('نیاز به اینترنت (بار اول)','error'); return null; }
-  showLoading(true);
-  try{
-    const canvas=await renderToCanvas(html);
-    const { jsPDF }=window.jspdf;
-    const w=297; const h=canvas.height*w/canvas.width;
-    const pdf=new jsPDF({orientation:'landscape',unit:'mm',format:'a4'});
-    let left=h, pos=0; const ph=210;
-    const img=canvas.toDataURL('image/jpeg',0.92);
-    pdf.addImage(img,'JPEG',0,pos,w,h); left-=ph;
-    while(left>0){ pos=left-h; pdf.addPage(); pdf.addImage(img,'JPEG',0,pos,w,h); left-=ph; }
-    pdf.save(filename);
-    return pdf.output('blob');
-  }catch(e){ toast('خطا: '+e.message,'error'); return null; }
-  finally{ showLoading(false); }
-}
-async function exportTuitionPDF(){ await makePDF(buildTuitionHTML(reportMonthKey), `گزارش-شهریه-${reportMonthKey}.pdf`); toast('ذخیره شد','success'); }
-async function exportSalaryPDF(){ await makePDF(buildSalaryHTML(reportMonthKey), `گزارش-حقوق-${reportMonthKey}.pdf`); toast('ذخیره شد','success'); }
-async function exportAttPDF(){ await makePDF(buildAttHTML(reportMonthKey), `گزارش-حضور-${reportMonthKey}.pdf`); toast('ذخیره شد','success'); }
-
-function downloadCSV(name, rows){
-  const BOM='\uFEFF';
-  const csv=BOM+rows.map(r=>r.map(c=>{
-    const s=String(c ?? '');
-    if(s.includes(',')||s.includes('"')||s.includes('\n')) return '"'+s.replace(/"/g,'""')+'"';
-    return s;
-  }).join(',')).join('\r\n');
-  const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'});
-  const url=URL.createObjectURL(blob);
-  const a=document.createElement('a');
-  a.href=url; a.download=name;
-  document.body.appendChild(a); a.click(); document.body.removeChild(a);
-  URL.revokeObjectURL(url);
-}
-function exportTuitionExcel(){
-  const rows=[
-    [`${settings.club||'باشگاه'} — شهریه`],
-    [`ماه: ${mkLabel(reportMonthKey)}`],[],
-    ['#','نام','کلاس‌ها','شهریه','تخفیف','پرداختی','تاریخ','تماس']
-  ];
-  members.forEach((m,i)=>{
-    const p=payments.find(x=>x.memberId===m.id && x.month===reportMonthKey);
-    rows.push([i+1,`${m.first} ${m.last}`,memberClasses(m).map(c=>c.sport).join(' + ')||'—',memberMonthlyFee(m),p?p.discount||0:0,p?p.amount:0,p&&p.payDateJalali?p.payDateJalali:'—',m.phone||'—']);
-  });
-  downloadCSV(`شهریه-${reportMonthKey}.csv`,rows);
-  toast('ذخیره شد','success');
-}
-function exportSalaryExcel(){
-  const rows=[
-    [`${settings.club||'باشگاه'} — حقوق`],
-    [`ماه: ${mkLabel(reportMonthKey)}`],[],
-    ['#','مربی','کلاس','رشته','شاگرد','درآمد','درصد','سهم','ثابت','کل']
-  ];
-  let tot=0;
-  coaches.forEach((c,i)=>{
-    const myClasses=classes.filter(cl=>cl.coachId===c.id);
-    const totalStudents=myClasses.reduce((s,cl)=>s+classMemberCount(cl.id),0);
-    const totalIncome=myClasses.reduce((s,cl)=>s+classMemberCount(cl.id)*Number(cl.fee||0),0);
-    const pc=Math.round(totalIncome*(Number(c.rate||0)/100));
-    const sal=pc+Number(c.fixed||0); tot+=sal;
-    rows.push([i+1,`${c.first} ${c.last}`,myClasses.length,myClasses.map(cl=>cl.sport).join(' + ')||'—',totalStudents,totalIncome,c.rate,pc,c.fixed,sal]);
-  });
-  rows.push([],['','','','','','','','','جمع',tot]);
-  downloadCSV(`حقوق-${reportMonthKey}.csv`,rows);
-  toast('ذخیره شد','success');
-}
-function exportAttExcel(){
-  const rows=[
-    [`${settings.club||'باشگاه'} — حضور و غیاب`],
-    [`ماه: ${mkLabel(reportMonthKey)}`],[],
-    ['#','نام','رشته','مربی','روزها','حاضر','تاخیر','غایب','درصد']
-  ];
-  let idx=0;
-  classes.forEach(c=>{
-    const classMembers=members.filter(m=>(m.enrollments||[]).includes(c.id));
-    const co=getCoach(c.coachId);
-    const sorted=[...classMembers].sort((a,b)=>(a.last||'').localeCompare(b.last||'','fa'));
-    sorted.forEach(m=>{
-      idx++;
-      const s = memberClassMonthStats(m.id, c.id, reportMonthKey);
-      rows.push([idx,`${m.first} ${m.last}`,c.sport,co?`${co.first} ${co.last}`:'—',daysLabel(c.days),s.present,s.late,s.absent,s.pct+'%']);
-    });
-  });
-  downloadCSV(`حضور-${reportMonthKey}.csv`,rows);
-  toast('ذخیره شد','success');
-}
-
-async function sendPDFToTG(type){
-  if(!settings.token || !settings.chat){ toast('تنظیمات را کامل کنید','error'); openSettings(); return; }
-  let html, filename, caption;
-  if(type==='tuition'){ html=buildTuitionHTML(reportMonthKey); filename=`tuition-${reportMonthKey}.pdf`; caption=`💵 شهریه ${mkLabel(reportMonthKey)}`; }
-  else if(type==='salary'){ html=buildSalaryHTML(reportMonthKey); filename=`salary-${reportMonthKey}.pdf`; caption=`🧑‍🏫 حقوق ${mkLabel(reportMonthKey)}`; }
-  else { html=buildAttHTML(reportMonthKey); filename=`attendance-${reportMonthKey}.pdf`; caption=`📋 حضور ${mkLabel(reportMonthKey)}`; }
-  showLoading(true);
-  try{
-    const canvas=await renderToCanvas(html);
-    const { jsPDF }=window.jspdf;
-    const w=297; const h=canvas.height*w/canvas.width;
-    const pdf=new jsPDF({orientation:'landscape',unit:'mm',format:'a4'});
-    let left=h, pos=0; const ph=210;
-    const img=canvas.toDataURL('image/jpeg',0.92);
-    pdf.addImage(img,'JPEG',0,pos,w,h); left-=ph;
-    while(left>0){ pos=left-h; pdf.addPage(); pdf.addImage(img,'JPEG',0,pos,w,h); left-=ph; }
-    const blob=pdf.output('blob');
-    await sendDocumentToTG(blob, filename, caption + `\n${settings.club||''}`);
-    toast('✅ ارسال شد','success');
-  }catch(e){ toast('خطا: '+e.message,'error'); }
-  finally{ showLoading(false); }
-}
-async function sendDocumentToTG(blob, filename, caption){
-  const fd=new FormData();
-  fd.append('chat_id', settings.chat);
-  fd.append('document', blob, filename);
-  fd.append('caption', caption);
-  const res=await fetch(`https://api.telegram.org/bot${settings.token}/sendDocument`,{method:'POST',body:fd});
-  const data=await res.json();
-  if(!data.ok) throw new Error(data.description||'?');
-  return data;
-}
-
-async function sendReportToTelegram(){
-  if(!settings.token || !settings.chat){ toast('تنظیمات را کامل کنید','error'); openSettings(); return; }
-  const mk=currentMK(); const ml=mkLabel(mk);
-  const paid=payments.filter(p=>p.month===mk).reduce((s,p)=>s+Number(p.amount||0),0);
-  const due=members.reduce((s,m)=>s+memberMonthlyFee(m),0);
-  let msg=`📊 <b>گزارش ${ml}</b>\n<b>${settings.club||''}</b>\n━━━━━━━━━━━━━━\n`;
-  members.forEach((m,i)=>{
-    const p=payments.find(x=>x.memberId===m.id && x.month===mk);
-    msg+=`${toFa(i+1)}. ${m.first} ${m.last} — ${fmt(memberMonthlyFee(m))} ت ${p?'✅ '+p.payDateJalali:'❌'}\n`;
-  });
-  const totSal=coaches.reduce((s,c)=>s+coachMonthlySalary(c),0);
-  msg+=`\n💵 شهریه: ${fmt(due)} | دریافتی: ${fmt(paid)} | حقوق: ${fmt(totSal)} | سود: ${fmt(paid-totSal)}`;
-  await sendTextTG(msg);
-  toast('ارسال شد','success');
-}
-async function sendAttTG(classId, mk){
-  if(!settings.token || !settings.chat){ toast('تنظیمات را کامل کنید','error'); openSettings(); return; }
-  const c=getClass(classId); if(!c) return;
-  const co=getCoach(c.coachId);
-  let msg=`📋 <b>حضور ${mkLabel(mk)}</b>\n🏅 ${c.sport} — ${co?co.first+' '+co.last:'—'}\n${daysLabel(c.days)}\n━━━━━━━━━━━━━━\n`;
-  const classMembers=members.filter(m=>(m.enrollments||[]).includes(classId))
-    .sort((a,b)=>(a.last||'').localeCompare(b.last||'','fa'));
-  classMembers.forEach((m,i)=>{
-    const s = memberClassMonthStats(m.id, classId, mk);
-    msg+=`${toFa(i+1)}. ${m.first} ${m.last} — ✅${toFa(s.present)} ⏰${toFa(s.late)} ❌${toFa(s.absent)} (${toFa(s.pct)}%)\n`;
-  });
-  await sendTextTG(msg);
-  toast('ارسال شد','success');
-}
-async function sendTextTG(text){
-  const url=`https://api.telegram.org/bot${settings.token}/sendMessage`;
-  const chunks=splitMsg(text,4000);
-  for(const ch of chunks){
-    const res=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({chat_id:settings.chat,text:ch,parse_mode:'HTML'})});
-    const data=await res.json();
-    if(!data.ok){ toast('خطا: '+(data.description||'?'),'error'); return; }
-  }
-}
-function splitMsg(t, max){
-  if(t.length<=max) return [t];
-  const out=[]; let cur='';
-  t.split('\n').forEach(l=>{
-    if((cur+l+'\n').length>max){ if(cur) out.push(cur); cur=l+'\n'; } else cur+=l+'\n';
-  });
-  if(cur) out.push(cur);
-  return out;
+function reportShell(title, ml, inner){
+  return `<!DOCTYPE html><html lang="fa" dir="rtl"><head><meta charset="utf-8">
+  <style>
+    body{font-family:Vazirmatn,Tahoma,sans-serif;padding:20px;color:#111827}
+    h1{font-size:18px;color:#0f766e;margin:0 0 4px}
+    .sub{font-size:12px;color:#6b7280;margin-bottom:14px}
+    table{width:100%;border-collapse:collapse;font-size:11px}
+    th,td{border:1px solid #e5e7eb;padding:6px 8px;text-align:center}
+    th{background:#0f766e;color:#fff}
+    tfoot td{background:#f3f4f6;font-weight:700}
+  </style></head><body>
+  <h1>${title} — ${settings.club||'باشگاه'}</h1>
+  <div class="sub">${ml} • تاریخ گزارش: ${jStr(todayJ())}</div>
+  ${inner}
+  </body></html>`;
 }
 
 /* =========================================================
-   Settings / Backup
+   Reports Export
    ========================================================= */
-function openSettings(){
-  document.getElementById('setToken').value=settings.token||'';
-  document.getElementById('setChat').value=settings.chat||'';
-  document.getElementById('setClub').value=settings.club||'';
-  renderSportsList();
-  renderBackupStatus();
-  document.getElementById('modalSettings').classList.add('show');
+function exportTuitionPDF(){
+  const html = buildTuitionHTML(reportMonthKey);
+  exportHTMLToPDF(html, `گزارش-شهریه-${reportMonthKey}`);
 }
-function renderBackupStatus(){
-  const el = document.getElementById('backupStatus');
-  if(!el) return;
-  if(!lastBackupTs){ el.innerHTML = '⚠️ هنوز پشتیبانی نگرفته‌اید'; return; }
-  const d = new Date(lastBackupTs);
-  const j = g2j(d.getFullYear(), d.getMonth()+1, d.getDate());
-  const hh = String(d.getHours()).padStart(2,'0');
-  const mm = String(d.getMinutes()).padStart(2,'0');
-  el.innerHTML = `📅 آخرین پشتیبان: <b>${jStr(j)} — ${toFa(hh)}:${toFa(mm)}</b>`;
+function exportSalaryPDF(){
+  const html = buildSalaryHTML(reportMonthKey);
+  exportHTMLToPDF(html, `گزارش-حقوق-${reportMonthKey}`);
 }
-function saveSettings(){
-  settings={token:val('setToken').trim(),chat:val('setChat').trim(),club:val('setClub').trim()};
-  save(LS.settings,settings); closeModal('modalSettings'); toast('✅ ذخیره شد','success');
+function exportAttPDF(){
+  const html = buildAttHTML(reportMonthKey);
+  exportHTMLToPDF(html, `گزارش-حضور-${reportMonthKey}`);
 }
-function getBackupData(){
-  return { members, coaches, classes, payments, attendance, settings, sports,
-    version:3, exportedAt:new Date().toISOString(), exportedAtJalali: jStr(todayJ()) };
+function exportHTMLToPDF(html, filename){
+  showLoading(true);
+  const iframe = document.createElement('iframe');
+  iframe.style.position = 'fixed'; iframe.style.right='0'; iframe.style.bottom='0';
+  iframe.style.width='800px'; iframe.style.height='1000px'; iframe.style.opacity='0';
+  document.body.appendChild(iframe);
+  iframe.onload = ()=>{
+    setTimeout(async ()=>{
+      try{
+        const doc = iframe.contentDocument;
+        const canvas = await html2canvas(doc.body, {scale:2, backgroundColor:'#fff'});
+        const imgData = canvas.toDataURL('image/png');
+        const { jsPDF } = window.jspdf;
+        const pdf = new jsPDF('p','mm','a4');
+        const pdfW = 210, pdfH = 297;
+        const imgW = pdfW - 10;
+        const imgH = canvas.height * imgW / canvas.width;
+        let pos = 10, leftH = imgH;
+        pdf.addImage(imgData, 'PNG', 5, pos, imgW, imgH);
+        leftH -= (pdfH - 20);
+        while(leftH > 0){
+          pos = leftH - imgH + 10;
+          pdf.addPage();
+          pdf.addImage(imgData, 'PNG', 5, pos, imgW, imgH);
+          leftH -= (pdfH - 20);
+        }
+        pdf.save(`${filename}.pdf`);
+        toast('✅ PDF ساخته شد','success');
+      }catch(err){
+        console.error(err);
+        toast('خطا در ساخت PDF','error');
+      }finally{
+        document.body.removeChild(iframe);
+        showLoading(false);
+      }
+    }, 300);
+  };
+  iframe.srcdoc = html;
+}
+function exportTuitionExcel(){
+  const ml = mkLabel(reportMonthKey);
+  let rows = '';
+  members.forEach((m,i)=>{
+    const mcs = memberClasses(m);
+    const fee = memberMonthlyFee(m);
+    const p = payments.find(x=>x.memberId===m.id && x.month===reportMonthKey);
+    const pt = p && p.payType ? payTypeInfo(p.payType) : null;
+    rows += `<tr>
+      <td>${i+1}</td><td>${m.first} ${m.last}</td>
+      <td>${mcs.map(c=>c.sport).join(' + ')||'—'}</td>
+      <td>${fee}</td>
+      <td>${p && p.discount ? p.discount : 0}</td>
+      <td>${p ? p.amount : 0}</td>
+      <td>${p && p.payDateJalali ? p.payDateJalali : '—'}</td>
+      <td>${pt ? pt.label : '—'}</td>
+    </tr>`;
+  });
+  const html = `<!DOCTYPE html><html dir="rtl"><head><meta charset="utf-8"></head><body>
+    <table border="1"><thead><tr>
+      <th>#</th><th>نام</th><th>کلاس‌ها</th><th>شهریه</th>
+      <th>تخفیف</th><th>پرداختی</th><th>تاریخ پرداخت</th><th>نوع پرداخت</th>
+    </tr></thead><tbody>${rows}</tbody></table></body></html>`;
+  downloadFile(html, `گزارش-شهریه-${reportMonthKey}.xls`, 'application/vnd.ms-excel');
+}
+function exportSalaryExcel(){
+  let rows = '';
+  coaches.forEach((c,i)=>{
+    const myClasses = classes.filter(x=>x.coachId===c.id);
+    rows += `<tr>
+      <td>${i+1}</td><td>${c.first} ${c.last}</td>
+      <td>${myClasses.length}</td><td>${c.rate}%</td>
+      <td>${c.fixed||0}</td><td>${coachMonthlySalary(c)}</td>
+    </tr>`;
+  });
+  const html = `<!DOCTYPE html><html dir="rtl"><head><meta charset="utf-8"></head><body>
+    <table border="1"><thead><tr>
+      <th>#</th><th>نام مربی</th><th>تعداد کلاس</th><th>درصد</th>
+      <th>حقوق ثابت</th><th>جمع حقوق</th>
+    </tr></thead><tbody>${rows}</tbody></table></body></html>`;
+  downloadFile(html, `گزارش-حقوق-${reportMonthKey}.xls`, 'application/vnd.ms-excel');
+}
+function exportAttExcel(){
+  let rows = '';
+  members.forEach((m,i)=>{
+    const st = memberMonthTotalStats(m.id, reportMonthKey);
+    rows += `<tr>
+      <td>${i+1}</td><td>${m.first} ${m.last}</td>
+      <td>${st.present}</td><td>${st.late}</td>
+      <td>${st.absent}</td><td>${st.pct}%</td>
+    </tr>`;
+  });
+  const html = `<!DOCTYPE html><html dir="rtl"><head><meta charset="utf-8"></head><body>
+    <table border="1"><thead><tr>
+      <th>#</th><th>نام عضو</th><th>حاضر</th><th>تاخیر</th>
+      <th>غایب</th><th>درصد حضور</th>
+    </tr></thead><tbody>${rows}</tbody></table></body></html>`;
+  downloadFile(html, `گزارش-حضور-${reportMonthKey}.xls`, 'application/vnd.ms-excel');
+}
+function downloadFile(content, filename, mime){
+  const blob = new Blob([content], {type: mime});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 2000);
+}
+
+/* =========================================================
+   Telegram
+   ========================================================= */
+function tgSend(text){
+  if(!settings.token || !settings.chat){ toast('ابتدا Token و Chat ID را در تنظیمات وارد کنید','error'); return; }
+  const url = `https://api.telegram.org/bot${settings.token}/sendMessage`;
+  fetch(url, {
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({ chat_id: settings.chat, text, parse_mode:'HTML' })
+  }).then(r=>r.json()).then(r=>{
+    if(r.ok) toast('✅ به تلگرام ارسال شد','success');
+    else toast('خطا در ارسال به تلگرام','error');
+  }).catch(()=> toast('خطا در اتصال به تلگرام','error'));
+}
+function buildHomeReportText(){
+  const mk=currentMK(); const ml=mkLabel(mk);
+  const paid=payments.filter(p=>p.month===mk).reduce((s,p)=>s+Number(p.amount||0),0);
+  const due=members.reduce((s,m)=>s+memberMonthlyFee(m),0);
+  const unpaid=members.filter(m=>!payments.some(p=>p.memberId===m.id && p.month===mk)).length;
+  const totalSal=coaches.reduce((s,c)=>s+coachMonthlySalary(c),0);
+  return `<b>📊 گزارش ${settings.club||'باشگاه'} — ${ml}</b>
+👥 اعضا: ${toFa(members.length)}
+🧑‍🏫 مربیان: ${toFa(coaches.length)}
+📚 کلاس‌ها: ${toFa(classes.length)}
+💰 کل شهریه: ${fmt(due)} ت
+✅ دریافتی: ${fmt(paid)} ت
+❌ بدهکار: ${toFa(unpaid)} نفر
+🧾 حقوق مربیان: ${fmt(totalSal)} ت
+📈 سود خالص: ${fmt(paid-totalSal)} ت`;
+}
+function sendReportToTelegram(){
+  tgSend(buildHomeReportText());
+}
+function sendAttTG(classId, mk){
+  const cls = getClass(classId);
+  if(!cls) return;
+  const list = members.filter(m=>(m.enrollments||[]).includes(classId));
+  let text = `<b>📋 حضور ${cls.sport} — ${mkLabel(mk)}</b>\n`;
+  list.forEach(m=>{
+    const st = memberClassMonthStats(m.id, classId, mk);
+    text += `\n👤 ${m.first} ${m.last}: ✅${toFa(st.present)} ⏰${toFa(st.late)} ❌${toFa(st.absent)} (${toFa(st.pct)}%)`;
+  });
+  tgSend(text);
+}
+function sendPDFToTG(type){
+  toast('⚠️ ارسال PDF به تلگرام از طریق Bot API ممکن نیست. از «ارسال گزارش متنی» استفاده کنید یا فایل PDF را دستی ارسال کنید.','error');
 }
 function exportBackup(){
-  const blob=new Blob([JSON.stringify(getBackupData(),null,2)],{type:'application/json'});
-  const url=URL.createObjectURL(blob);
-  const a=document.createElement('a');
-  a.href=url; a.download=`backup-club-${currentMK()}.json`;
-  document.body.appendChild(a); a.click(); document.body.removeChild(a);
-  URL.revokeObjectURL(url);
-  lastBackupTs = Date.now(); save(LS.lastBackup, lastBackupTs); renderBackupStatus();
+  const data = {
+    members, coaches, classes, payments, attendance, sports, settings,
+    exportedAt: Date.now(), version: 3
+  };
+  const blob = new Blob([JSON.stringify(data, null, 2)], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  const d = todayJ();
+  a.download = `backup-${d.jy}-${String(d.jm).padStart(2,'0')}-${String(d.jd).padStart(2,'0')}.json`;
+  a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 2000);
+  lastBackupTs = Date.now();
+  save(LS.lastBackup, lastBackupTs);
+  updateBackupStatus();
   toast('✅ پشتیبان دانلود شد','success');
 }
-async function sendBackupToTelegram(){
-  if(!settings.token || !settings.chat){ toast('توکن و chat_id را وارد کنید','error'); return; }
-  const blob = new Blob([JSON.stringify(getBackupData(),null,2)], {type:'application/json'});
-  showLoading(true);
-  try{
-    await sendDocumentToTG(blob, `backup-club-${currentMK()}.json`, `💾 پشتیبان\n📅 ${jStr(todayJ())}\n${settings.club||''}`);
-    lastBackupTs = Date.now(); save(LS.lastBackup, lastBackupTs); renderBackupStatus();
-    toast('✅ ارسال شد','success');
-  }catch(e){ toast('خطا: '+e.message,'error'); }
-  finally{ showLoading(false); }
+function sendBackupToTelegram(){
+  if(!settings.token || !settings.chat){ toast('ابتدا Token و Chat ID را وارد کنید','error'); return; }
+  const data = { members, coaches, classes, payments, attendance, sports, settings, exportedAt: Date.now(), version: 3 };
+  const json = JSON.stringify(data);
+  const blob = new Blob([json], {type:'application/json'});
+  const fd = new FormData();
+  fd.append('chat_id', settings.chat);
+  fd.append('document', blob, `backup-${Date.now()}.json`);
+  fd.append('caption', `پشتیبان ${settings.club||'باشگاه'} — ${jStr(todayJ())}`);
+  fetch(`https://api.telegram.org/bot${settings.token}/sendDocument`, {method:'POST', body: fd})
+    .then(r=>r.json()).then(r=>{
+      if(r.ok){
+        lastBackupTs = Date.now(); save(LS.lastBackup, lastBackupTs); updateBackupStatus();
+        toast('✅ به تلگرام ارسال شد','success');
+      } else toast('خطا در ارسال','error');
+    }).catch(()=> toast('خطا در اتصال','error'));
 }
-async function copyBackupToClipboard(){
-  const json = JSON.stringify(getBackupData());
-  try{
-    if(navigator.clipboard && navigator.clipboard.writeText){
-      await navigator.clipboard.writeText(json);
-    } else {
-      const ta = document.createElement('textarea');
-      ta.value = json; ta.style.position='fixed'; ta.style.left='-9999px';
-      document.body.appendChild(ta); ta.select();
-      document.execCommand('copy'); document.body.removeChild(ta);
-    }
-    lastBackupTs = Date.now(); save(LS.lastBackup, lastBackupTs); renderBackupStatus();
-    toast('✅ کپی شد','success');
-  }catch(e){ toast('خطا: '+e.message,'error'); }
+function copyBackupToClipboard(){
+  const data = { members, coaches, classes, payments, attendance, sports, settings, exportedAt: Date.now(), version: 3 };
+  const json = JSON.stringify(data);
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(json).then(()=> toast('✅ کپی شد','success')).catch(()=> toast('خطا در کپی','error'));
+  } else {
+    const ta = document.createElement('textarea');
+    ta.value = json; document.body.appendChild(ta); ta.select();
+    try{ document.execCommand('copy'); toast('✅ کپی شد','success'); }
+    catch{ toast('خطا در کپی','error'); }
+    document.body.removeChild(ta);
+  }
 }
-async function pasteBackupFromClipboard(){
-  try{
-    let text = '';
-    if(navigator.clipboard && navigator.clipboard.readText){
-      text = await navigator.clipboard.readText();
-    } else {
-      text = prompt('متن JSON را بچسبانید:');
-    }
-    if(!text) return;
-    const d = JSON.parse(text);
-    if(!confirm('داده‌های فعلی جایگزین شوند؟')) return;
-    applyBackupData(d);
-    toast('✅ بازیابی شد','success');
-  }catch(e){ toast('متن معتبر نیست','error'); }
-}
-function importBackup(ev){
-  const file=ev.target.files[0]; if(!file) return;
-  const r=new FileReader();
-  r.onload=()=>{
+function pasteBackupFromClipboard(){
+  if(!navigator.clipboard || !navigator.clipboard.readText){
+    toast('مرورگر از خواندن کلیپ‌بورد پشتیبانی نمی‌کند','error'); return;
+  }
+  navigator.clipboard.readText().then(text=>{
     try{
-      const d=JSON.parse(r.result);
-      if(!confirm('داده‌های فعلی جایگزین شوند؟')) return;
-      applyBackupData(d);
-      toast('✅ بازیابی شد','success');
-    }catch(e){ toast('فایل معتبر نیست','error'); }
-  };
-  r.readAsText(file);
-  ev.target.value='';
+      const data = JSON.parse(text);
+      applyImportedData(data);
+    }catch{ toast('محتوای کلیپ‌بورد معتبر نیست','error'); }
+  }).catch(()=> toast('خطا در خواندن کلیپ‌بورد','error'));
 }
-function applyBackupData(d){
-  members=d.members||[]; coaches=d.coaches||[]; classes=d.classes||[];
-  payments=d.payments||[]; attendance=d.attendance||{}; settings=d.settings||settings;
-  sports=d.sports||[...DEFAULT_SPORTS];
+/* ✅ importBackup اصلاح‌شده (NEW) */
+function importBackup(event){
+  const file = event.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = e=>{
+    try{
+      const data = JSON.parse(e.target.result);
+      applyImportedData(data);
+    }catch(err){
+      console.error(err);
+      toast('خطا در خواندن فایل پشتیبان','error');
+    }
+  };
+  reader.readAsText(file);
+  event.target.value = '';
+}
+function applyImportedData(data){
+  if(!data || typeof data !== 'object'){ toast('ساختار فایل نامعتبر','error'); return; }
+  const newMembers = Array.isArray(data.members) ? data.members.filter(m=>
+    m && typeof m === 'object' && normalizeName(m.first) && normalizeName(m.last)
+  ) : [];
+  const newCoaches = Array.isArray(data.coaches) ? data.coaches.filter(c=>
+    c && typeof c === 'object' && normalizeName(c.first) && normalizeName(c.last)
+  ) : [];
+  const newClasses = Array.isArray(data.classes) ? data.classes.filter(c=>
+    c && typeof c === 'object' && c.sport && c.coachId
+  ) : [];
+  const newPayments = Array.isArray(data.payments) ? data.payments.filter(p=>
+    p && typeof p === 'object' && p.memberId && p.month
+  ) : [];
+  const newAtt = (data.attendance && typeof data.attendance === 'object') ? data.attendance : {};
+  const newSports = Array.isArray(data.sports) && data.sports.length ? data.sports : [...DEFAULT_SPORTS];
+  const newSettings = data.settings || settings;
+
+  if(!newMembers.length && !newCoaches.length && !newClasses.length){
+    toast('فایل پشتیبان معتبر نیست یا خالی است','error');
+    return;
+  }
+  if(!confirm(`بازیابی: ${toFa(newMembers.length)} عضو، ${toFa(newCoaches.length)} مربی، ${toFa(newClasses.length)} کلاس. ادامه؟`)) return;
+
+  members = newMembers;
+  coaches = newCoaches;
+  classes = newClasses;
+  payments = newPayments;
+  attendance = newAtt;
+  sports = newSports;
+  settings = newSettings;
+
+  save(LS.members, members); save(LS.coaches, coaches);
+  save(LS.classes, classes); save(LS.payments, payments);
+  save(LS.attendance, attendance); save(LS.sports, sports);
+  save(LS.settings, settings);
+
+  cleanupAfterImport();
+
+  closeModal('modalSettings');
+  render();
+  toast(`✅ بازیابی شد: ${toFa(members.length)} عضو، ${toFa(coaches.length)} مربی`, 'success');
+}
+function cleanupAfterImport(){
+  const memberIds = new Set(members.map(m=>m.id));
+  const classIds = new Set(classes.map(c=>c.id));
+  members = members.map(m=>({
+    ...m,
+    enrollments: (m.enrollments||[]).filter(cid=>classIds.has(cid))
+  }));
+  payments = payments.filter(p=>memberIds.has(p.memberId));
   Object.keys(attendance).forEach(k=>{
     const dayRec = attendance[k];
     if(!dayRec) return;
     Object.keys(dayRec).forEach(mid=>{
-      if(typeof dayRec[mid] === 'string') dayRec[mid] = { status: dayRec[mid] };
+      if(!memberIds.has(mid)) delete dayRec[mid];
     });
+    if(Object.keys(dayRec).length === 0) delete attendance[k];
   });
-  save(LS.members,members); save(LS.coaches,coaches); save(LS.classes,classes);
-  save(LS.payments,payments); save(LS.attendance,attendance); save(LS.settings,settings);
-  save(LS.sports,sports);
-  closeModal('modalSettings'); render();
-}
-function resetAll(){
-  if(!confirm('همه داده‌ها حذف شوند؟')) return;
-  if(!confirm('مطمئن هستید؟')) return;
-  Object.values(LS).forEach(k=>localStorage.removeItem(k));
-  members=[]; coaches=[]; classes=[]; payments=[]; attendance={};
-  sports=[...DEFAULT_SPORTS]; lastBackupTs=0;
-  settings={token:'',chat:'',club:'باشگاه ورزشی'};
-  save(LS.sports, sports);
-  closeModal('modalSettings'); switchTab('home'); toast('پاک شد','success');
+  save(LS.members, members);
+  save(LS.payments, payments);
+  save(LS.attendance, attendance);
 }
 
-/* Init */
-document.querySelectorAll('.modal-back').forEach(mb=>{
-  mb.addEventListener('click', e=>{ if(e.target===mb) mb.classList.remove('show'); });
-});
-if('serviceWorker' in navigator){ navigator.serviceWorker.register('sw.js').catch(()=>{}); }
+/* =========================================================
+   Settings
+   ========================================================= */
+function openSettings(){
+  document.getElementById('setToken').value = settings.token||'';
+  document.getElementById('setChat').value = settings.chat||'';
+  document.getElementById('setClub').value = settings.club||'';
+  renderSportsList();
+  updateBackupStatus();
+  document.getElementById('modalSettings').classList.add('show');
+}
+function saveSettings(){
+  settings = {
+    token: val('setToken').trim(),
+    chat: val('setChat').trim(),
+    club: val('setClub').trim() || 'باشگاه ورزشی'
+  };
+  save(LS.settings, settings);
+  toast('✅ تنظیمات ذخیره شد','success');
+}
+function updateBackupStatus(){
+  const el = document.getElementById('backupStatus');
+  if(!el) return;
+  if(!lastBackupTs){ el.textContent = 'هنوز پشتیبان نگرفته‌اید'; return; }
+  const h = Math.floor((Date.now()-lastBackupTs)/3600000);
+  el.textContent = h < 1 ? 'آخرین پشتیبان: کمتر از ۱ ساعت پیش' : `${toFa(h)} ساعت از آخرین پشتیبان گذشته`;
+}
+function resetAll(){
+  if(!confirm('⚠️ تمام داده‌ها (اعضا، مربیان، کلاس‌ها، پرداخت‌ها، حضور و غیاب) حذف می‌شوند. مطمئن هستید؟')) return;
+  if(!confirm('آیا از داده‌ها پشتیبان گرفته‌اید؟ این عمل قابل بازگشت نیست.')) return;
+  members=[]; coaches=[]; classes=[]; payments=[]; attendance={};
+  sports=[...DEFAULT_SPORTS];
+  save(LS.members,members); save(LS.coaches,coaches); save(LS.classes,classes);
+  save(LS.payments,payments); save(LS.attendance,attendance); save(LS.sports,sports);
+  closeModal('modalSettings');
+  switchTab('home');
+  toast('🗑 همه داده‌ها حذف شدند');
+}
+
+/* =========================================================
+   Init
+   ========================================================= */
 render();
 </script>
 </body>
